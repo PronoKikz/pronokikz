@@ -463,7 +463,7 @@ function applyExperts(m){const e=EXPL.find(x=>same(m.home,x.h)&&same(m.away,x.a)
  for(const extra of MANUAL_EXTRA){
   if(!extra||!extra.id||!extra.d||extra.d<from||extra.d>last)continue;
   const id=String(extra.id);
-  if(seen.has(id))continue;
+  if(seen.has(id)||out.some(m=>m.d===extra.d&&same(m.home,extra.home)&&same(m.away,extra.away)))continue;
   const oldManual=old[id],kickoff=new Date(extra.d+'T'+(extra.h||'12:00')+':00+01:00').getTime();
   const started=Number.isFinite(kickoff)&&kickoff<=Date.now();
   let manual={...extra,id,lg:extra.lg||'Matchs internationaux',lock:started?1:0,pt:new Date().toISOString()};
