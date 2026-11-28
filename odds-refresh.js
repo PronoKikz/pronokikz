@@ -63,7 +63,7 @@ for (const m of due) {
       const marketTotal=ev.p.reduce((a,x)=>a+x,0);
     if(!ev.p.every(Number.isFinite)||marketTotal<=0)continue;
     const market=ev.p.map(x=>x/marketTotal);
-    const probs=model.map((x,i)=>0.05*x/total+0.95*market[i]);
+    const probs=model.map((x,i)=>0.45*x/total+0.55*market[i]);
       const sum=probs.reduce((s,x)=>s+x,0),final=probs.map(x=>Math.round(x/sum*1000)/1000);
       m.mk=1; m.mkp=market.map(x=>Math.round(x*1000)/1000);
       m.b0=final; [m.p1,m.pN,m.p2]=final;
