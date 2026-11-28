@@ -3,6 +3,7 @@
 // fin : 1, N, 2 (résultat) ou 1N, N2, 12 (double chance) ; ex : avis des experts ; bt : buteur conseillé
 // aj : ajustement manuel (absences, enjeux, tactique, confrontations) de -1 à +1 ; positif = avantage à l'équipe à domicile
 const EXPERTS=[
+{h:'manchesterunited',a:'brentford',p:[0.36,0.25,0.39],fin:'N2',ex:'Réévaluation du 28/11/2026 : forme récente défavorable à United, plusieurs absences des deux côtés et Bruno Fernandes incertain. Le modèle externe donne environ 29/25/46, le marché environ 42/25/32 ; estimation prudente rapprochée des deux sources. N2 préférable au 1 sec.',bt:''},
 {h:'cyprus',a:'montenegro',fin:'',ex:'',bt:'Marcus Edwards (2 buts en Ligue des nations)'},
 {h:'latvia',a:'armenia',fin:'',ex:'',bt:'Artur Gharibyan (2 buts en Ligue des nations)'},
 {h:'belarus',a:'albania',fin:'',ex:'',bt:'Rey Manaj (3 buts en Ligue des nations)'},
@@ -24,6 +25,13 @@ const COMBO=null;
 // Matchs ajoutés à la main (sélections, coupes...), non couverts par l'API gratuite.
 // Exemple : {id:'x1',lg:'Ligue des nations',d:'2026-11-12',h:'20:45',home:'Italie',away:'France',p1:.30,pN:.28,p2:.42,btts:.55,o25:.48,r:null,ia:'Score probable : 1-1'}
 const EXTRA=[
+{
+  id:'epl-man-utd-brentford-20261128', lg:'Premier League', d:'2026-11-28', h:'16:00',
+  home:'Manchester United', away:'Brentford', p1:0.36, pN:0.25, p2:0.39,
+  btts:0.64, o25:0.62, o15:0.84, r:null,
+  ia:'Réévaluation prudente : modèle externe et marché convergent vers un match équilibré. Score indicatif : 1-1. Bruno Fernandes incertain ; Igor Thiago suspendu. Les compositions restent à confirmer.',
+  ex:'Probabilités estimées à partir du modèle et du marché disponibles le 28/11/2026 ; non garanties.'
+},
 {
 "id": "nl-1",
 "lg": "Ligue des nations",
