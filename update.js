@@ -92,8 +92,8 @@ async function oddsFor(code){
 }
 // Mélange les probabilités du modèle avec les probabilités implicites du marché.
  // Le marché p est déjà normalisé sans marge bookmaker dans oddsFor().
- // Pondération équilibrée : 70 % consensus bookmaker, 30 % modèle statistique, pour limiter la dépendance à une cote ponctuelle ou périmée.
-function blendMarketOdds(m,ev,marketWeight=.95){
+ // Pondération équilibrée : 55 % consensus bookmaker, 45 % modèle statistique, pour limiter la dépendance à une cote ponctuelle ou périmée.
+function blendMarketOdds(m,ev,marketWeight=.55){
   if(!ev||!Array.isArray(ev.p)||ev.p.length!==3)return {...m,mkOdds:ev&&ev.quotes||m.mkOdds||null,mkOddsAt:ev&&ev.oddsAt||m.mkOddsAt};
   const base=m.raw||{p1:m.b0?.[0]??m.p1,pN:m.b0?.[1]??m.pN,p2:m.b0?.[2]??m.p2};
   const model=[base.p1,base.pN,base.p2],modelSum=model.reduce((a,b)=>a+(Number.isFinite(b)?b:0),0);
@@ -220,7 +220,7 @@ function applyExperts(m){const e=EXPL.find(x=>same(m.home,x.h)&&same(m.away,x.a)
     p1:r3(px.p1),pN:r3(px.pN),p2:r3(px.p2),btts:r3(px.btts),o25:r3(px.o25),o15:r3(px.o15),scs:px.scs,fm:px.fm,f10:px.f10,ng:px.ng,hh:px.hh,x:px.x,r:score,lock:started?1:0,
     ia:'Pronostic Ligue 2 via ESPN : forme récente, buts marqués/encaissés et avantage domicile. Buts attendus lissés selon '+px.sample+' matchs récents.'+(Math.min(H.g,A.g)<6?' Échantillon court : probabilité ramenée vers la moyenne du championnat.':'')+(OD?' Cotes bookmakers intégrées uniquement si disponibles.':' Cotes bookmakers indisponibles : estimation statistique prudente.'),pt:new Date().toISOString(),b0:[r3(px.p1),r3(px.pN),r3(px.p2)]};
    if(started&&oldFl)m={...m,...oldFl,d,h:m.h,r:score||oldFl.r||null,lock:1};
-   else{const ev=findFl2Odds(e.hn,e.an);if(ev){m=blendMarketOdds(m,ev,.75);fl2MarketMatched++}else{m={...m,marketStatus:OD?'unmatched':'missing_api_key',ia:m.ia+' ATTENTION : aucune cote bookmaker 1N2 récupérée pour ce match ; probabilité issue du modèle statistique seul, confiance réduite.'}}m=applyExperts(m)}
+   else{const ev=findFl2Odds(e.hn,e.an);if(ev){m=blendMarketOdds(m,ev,.55);fl2MarketMatched++}else{m={...m,marketStatus:OD?'unmatched':'missing_api_key',ia:m.ia+' ATTENTION : aucune cote bookmaker 1N2 récupérée pour ce match ; probabilité issue du modèle statistique seul, confiance réduite.'}}m=applyExperts(m)}
    out.push(m);seen.add(id);added++;
   }
   console.log('Ligue 2 ESPN : '+parsed.length+' événements, '+sw+' matchs de forme, '+added+' matchs ajoutés, '+fl2MarketMatched+' marchés bookmakers associés sur '+added+' matchs. Clé APIFOOTBALL_API_KEY '+(OD?'présente':'absente')+'.');
@@ -310,7 +310,7 @@ function applyExperts(m){const e=EXPL.find(x=>same(m.home,x.h)&&same(m.away,x.a)
     }
    } else {
     const ev=findOddsMatch(uwclOdds,e.homeName,e.awayName);
-    if(ev)m=blendMarketOdds(m,ev,.85);
+    if(ev)m=blendMarketOdds(m,ev,.55);
     m=applyExperts(m);
    }
    out.push(m);seen.add(id);
@@ -451,7 +451,7 @@ function applyExperts(m){const e=EXPL.find(x=>same(m.home,x.h)&&same(m.away,x.a)
      if(e.liveStatus){m.liveStatus=e.liveStatus;m.liveScore=score||(oldMatch.liveScore||null);m.liveMinute=e.liveStatus==='IN_PLAY'?e.liveMinute:null;m.liveAdded=null;m.liveUpdatedAt=new Date().toISOString();m.liveSource='ESPN'}
     }else{
      const ev=findOddsMatch(europeanOdds,e.homeName,e.awayName);
-     if(ev){m=blendMarketOdds(m,ev,.70);marketMatched++}else if(OD)m.marketStatus='unmatched';
+     if(ev){m=blendMarketOdds(m,ev,.55);marketMatched++}else if(OD)m.marketStatus='unmatched';
      m=applyExperts(m);
     }
     out.push(m);seen.add(id);added++;
