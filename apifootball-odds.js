@@ -37,8 +37,7 @@ async function fetchOdds(key){
    save('totals','over25',over,row.odd_bookmakers);save('totals','under25',under,row.odd_bookmakers);
    save('btts','yes',yes,row.odd_bookmakers);save('btts','no',no,row.odd_bookmakers);
   }
-  if(!counts.every(Boolean))continue;
-  result.push({h:f.match_hometeam_name,a:f.match_awayteam_name,p:p.map((v,i)=>v/counts[i]),o:o25N?o25/o25N:null,btts:bttsN?btts/bttsN:null,quotes:best,oddsAt:new Date().toISOString(),matchId:id,league:f.league_name,matchDate:f.match_date});
+  result.push({h:f.match_hometeam_name,a:f.match_awayteam_name,p:counts.every(Boolean)?p.map((v,i)=>v/counts[i]):null,o:o25N?o25/o25N:null,btts:bttsN?btts/bttsN:null,quotes:best,hc:f.team_home_badge||'',ac:f.team_away_badge||'',oddsAt:new Date().toISOString(),matchId:id,league:f.league_name,matchDate:f.match_date});
  }
  console.log('APIFootball : '+fixtures.length+' fixtures, '+rows.length+' lignes bookmakers, '+result.length+' matchs avec cotes 1N2 ('+from+' → '+to+').');
  return result;
