@@ -474,8 +474,9 @@ function applyExperts(m){const e=EXPL.find(x=>same(m.home,x.h)&&same(m.away,x.a)
   for(const cup of cups){
    const url='https://site.api.espn.com/apis/site/v2/sports/soccer/'+cup.slug+'/scoreboard?dates='+fromDate+'-'+toDate;
    const response=await fetch(url,{headers:{'Accept':'application/json'}});
-   if(!response.ok)throw new Error('ESPN '+response.status+' ('+cup.slug+')');
-   const json=await response.json(),events=Array.isArray(json.events)?json.events:[];
+   const json=response.ok?await response.json():{};
+   if(!response.ok)console.warn('ESPN coupe indisponible ('+cup.slug+', HTTP '+response.status+') : utilisation du calendrier de secours.');
+   const events=Array.isArray(json.events)?json.events:[];
    const parsed=events.map(e=>{
     const comp=(e.competitions||[])[0],teams=comp&&comp.competitors||[];
     const home=teams.find(t=>t.homeAway==='home'),away=teams.find(t=>t.homeAway==='away');
