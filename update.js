@@ -107,9 +107,8 @@ function blendMarketOdds(m,ev,marketWeight=.55){
  }
 // Buteur : priorité à l'analyse OpenAI, avec repli statistique si la clé API est absente ou l'IA indisponible.
 const { pickScorer } = require('./scorer');
+const { learnMarketWeight } = require('./market-calibration');
 const { buildHistoryEntry, isTemporallyVerified } = require('./history');
-const { pickScorerWithAI } = require('./ai_scorer');
-const { pickMatchWithAI } = require('./ai_match');
 // Avis d'experts : lus dans expert.js et appliqués AVANT le coup d'envoi seulement
 let EXPL=[],MANUAL_EXTRA=[];try{const cfg=require('vm').runInNewContext(fs.readFileSync('expert.js','utf8')+';({EXPERTS,EXTRA})')||{};EXPL=cfg.EXPERTS||[];MANUAL_EXTRA=cfg.EXTRA||[]}catch(e){console.log('expert.js illisible : '+e.message)}
 function applyExperts(m){const e=EXPL.find(x=>same(m.home,x.h)&&same(m.away,x.a));
@@ -122,7 +121,7 @@ function applyExperts(m){const e=EXPL.find(x=>same(m.home,x.h)&&same(m.away,x.a)
 (async()=>{
  const today=day(new Date()),from=day(off(-3)),last=day(off(6)),now=new Date(),hourKey=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Paris',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit'}).format(now),parisWallNow=Date.parse(new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Paris',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit'}).format(now).replace(' ','T')+'Z'),S=now.getMonth()>=7?now.getFullYear():now.getFullYear()-1;
  const pj=fs.existsSync('data.json')?JSON.parse(fs.readFileSync('data.json')):{};
- const prev=(pj.matches||[]).filter(m=>m.lg!=='Championship'&&m.lg!=='Eredivisie'),hist=(pj.hist||[]).filter(e=>e.lg!=='Championship'&&e.lg!=='Eredivisie'),verifiedHist=hist.filter(isTemporallyVerified),old=Object.fromEntries(prev.map(m=>[m.id,m])),TT=temp(verifiedHist);
+ const prev=(pj.matches||[]).filter(m=>m.lg!=='Championship'&&m.lg!=='Eredivisie'),hist=(pj.hist||[]).filter(e=>e.lg!=='Championship'&&e.lg!=='Eredivisie'),verifiedHist=hist.filter(isTemporallyVerified),old=Object.fromEntries(prev.map(m=>[m.id,m])),TT=temp(verifiedHist),MARKET_WEIGHT=learnMarketWeight(verifiedHist);
  let fx=(await get(`/matches?dateFrom=${from}&dateTo=${off(7).toISOString().slice(0,10)}`)).matches
   .filter(f=>CODES.includes(f.competition.code)&&day(new Date(f.utcDate))>=from&&day(new Date(f.utcDate))<=last);
  // La liste globale /matches peut ne pas remonter la Ligue 2 selon le périmètre
@@ -160,11 +159,11 @@ function applyExperts(m){const e=EXPL.find(x=>same(m.home,x.h)&&same(m.away,x.a)
     m={...m,mkAt:refreshKey};
     if(ev){m={...m,mkOdds:ev.quotes||null,mkOddsAt:ev.oddsAt||new Date().toISOString()};
      if(ev.p){const raw=m.raw||{p1:m.p1,pN:m.pN,p2:m.p2,o25:m.o25};
-      m={...m,raw,mk:1,mkp:ev.p.map(r3),b0:[r3(.30*raw.p1+.70*ev.p[0]),r3(.30*raw.pN+.70*ev.p[1]),r3(.30*raw.p2+.70*ev.p[2])],o25:ev.o!=null&&raw.o25!=null?r3(.5*raw.o25+.5*ev.o):m.o25}}}
+      m={...m,raw,mk:1,mkp:ev.p.map(r3),b0:[r3((1-MARKET_WEIGHT)*raw.p1+MARKET_WEIGHT*ev.p[0]),r3((1-MARKET_WEIGHT)*raw.pN+MARKET_WEIGHT*ev.p[1]),r3((1-MARKET_WEIGHT)*raw.p2+MARKET_WEIGHT*ev.p[2])],o25:ev.o!=null&&raw.o25!=null?r3(.5*raw.o25+.5*ev.o):m.o25}}}
    }
    // 3) avis d'experts (aj, fin, buteur manuel) puis horodatage du prono
    m={...applyExperts(m),pt:new Date().toISOString()};
-   if(process.env.OPENAI_API_KEY&&!m.expertManual&&m.aiAt!==refreshKey){try{const ai=await pickMatchWithAI(m);if(ai)m={...m,...ai,fin:ai.aiFin,aiAt:refreshKey}}catch(e){console.log('Analyse IA indisponible pour '+m.home+' - '+m.away+' : '+e.message)}}}
+   }
   const ft=f.score&&f.score.fullTime,liveScore=ft&&ft.home!=null?[ft.home,ft.away]:(m.liveScore||null);
   out.push({...m,d:day(new Date(f.utcDate)),h:new Intl.DateTimeFormat('fr-FR',{...tz,hour:'2-digit',minute:'2-digit'}).format(new Date(f.utcDate)),
    hc:f.homeTeam.crest||'',ac:f.awayTeam.crest||'',r:(f.status==='FINISHED'&&ft&&ft.home!=null)?[ft.home,ft.away]:null,
@@ -637,7 +636,7 @@ function applyExperts(m){const e=EXPL.find(x=>same(m.home,x.h)&&same(m.away,x.a)
  fs.writeFileSync('data.json',JSON.stringify({updatedAt:new Date().toISOString(),matches:all,hist:H2}));
  const fr=new Intl.DateTimeFormat('fr-FR',{...tz,weekday:'long',day:'numeric',month:'long',year:'numeric'}).format(new Date());
  fs.writeFileSync('data.js',`const DATE=${JSON.stringify(fr)};\nconst TODAY=${JSON.stringify(today)};\nconst UPDATED=${JSON.stringify(new Date().toISOString())};\nconst STAT=${JSON.stringify(aggregate(H2))};\nconst LEARN=${JSON.stringify(learn)};\nconst M=${JSON.stringify(all)};\n`);
- const nb={};all.forEach(m=>nb[m.d]=(nb[m.d]||0)+1);console.log(all.length+' matchs',JSON.stringify(nb),'| calibration T='+TT.T+' nuls×'+TT.dr+' (n='+TT.n+')','| historique',H2.length,OD?'| cotes marché activées':'| sans cotes marché');
+ const nb={};all.forEach(m=>nb[m.d]=(nb[m.d]||0)+1);console.log(all.length+' matchs',JSON.stringify(nb),'| calibration T='+TT.T+' nuls×'+TT.dr+' (n='+TT.n+')'+' | poids marché='+MARKET_WEIGHT,'| historique',H2.length,OD?'| cotes marché activées':'| sans cotes marché');
 })().catch(e=>{console.error(e.message);process.exit(1)});
 
 // Déclenchement de la synchronisation des résultats terminés du 24/11/2026.
