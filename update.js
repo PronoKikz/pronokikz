@@ -14,7 +14,7 @@ const get=async(p,n=0)=>{const r=await fetch('https://api.football-data.org/v4'+
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const tz={timeZone:'Europe/Paris'},day=d=>new Intl.DateTimeFormat('en-CA',tz).format(d),off=n=>new Date(Date.now()+n*864e5);
 const teamAliases={
- 'turkiye':'turquie','turkey':'turquie','turquie':'turquie','italy':'italie','italie':'italie','croatia':'croatie','croatie':'croatie','belgium':'belgique','belgique':'belgique','spain':'espagne','espagne':'espagne',
+ 'turkiye':'turquie','turkey':'turquie','turquie':'turquie','bayernmunich':'bayernmunchen','fcbayernmunich':'bayernmunchen','cologne':'1fckoln','koln':'1fckoln','fckoln':'1fckoln','italy':'italie','italie':'italie','croatia':'croatie','croatie':'croatie','belgium':'belgique','belgique':'belgique','spain':'espagne','espagne':'espagne',
  'czechia':'tchequie','czechrepublic':'tchequie','tchequie':'tchequie',
  'cotedivoire':'cotedivoire','ivorycoast':'cotedivoire',
  'korearepublic':'coreedusud','southkorea':'coreedusud','koreadusud':'coreedusud',
@@ -543,6 +543,7 @@ function applyExperts(m){const e=EXPL.find(x=>same(m.home,x.h)&&same(m.away,x.a)
    let cupOdds=[];if(OD){try{cupOdds=await oddsFor(cup.slug)}catch(err){console.log('Cotes '+cup.name+' indisponibles : '+err.message)}}
    const form={...domestic.form};let goals=domestic.avgGoals*2,teamGames=2;
    const teamStat=name=>form[nz(name)]||(form[nz(name)]={gf:0,ga:0,n:0});
+   const logoFor=name=>domestic.logos[nz(name)]||Object.entries(domestic.logos).find(([k])=>nz(k)===nz(name)||nz(k).includes(nz(name))||nz(name).includes(nz(k)))?.[1]||'';
    completed.forEach(e=>{
     const h=teamStat(e.homeName),a=teamStat(e.awayName);
     h.gf+=e.hs;h.ga+=e.as;h.n++;a.gf+=e.as;a.ga+=e.hs;a.n++;
@@ -584,7 +585,7 @@ function applyExperts(m){const e=EXPL.find(x=>same(m.home,x.h)&&same(m.away,x.a)
     const px=model(lh,la),score=e.done&&Number.isFinite(e.hs)&&Number.isFinite(e.as)?[e.hs,e.as]:null;
     let m={id,lg:cup.name,home:e.homeName,away:e.awayName,d,
      h:new Intl.DateTimeFormat('fr-FR',{...tz,hour:'2-digit',minute:'2-digit'}).format(e.date),
-     hc:e.home.team.logo||domestic.logos[nz(e.homeName)]||'',ac:e.away.team.logo||domestic.logos[nz(e.awayName)]||'',
+     hc:e.home.team.logo||logoFor(e.homeName),ac:e.away.team.logo||logoFor(e.awayName),
      p1:r3(px.p1),pN:r3(px.pN),p2:r3(px.p2),btts:r3(px.btts),o25:r3(px.o25),o15:r3(px.o15),scs:px.scs,
      x:[r3(lh),r3(la)],fm:[H.n,A.n],ng:[H.n,A.n],r:score,lock:started?1:0,
      ia:'Modèle statistique de coupe : résultats déjà joués, buts marqués/encaissés et avantage du terrain. Échantillon parfois limité ; cotes bookmaker non disponibles.',
