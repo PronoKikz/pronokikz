@@ -460,6 +460,75 @@ function applyExperts(m){const e=EXPL.find(x=>same(m.home,x.h)&&same(m.away,x.a)
    console.log(competition.name+' : '+parsed.length+' événements ESPN, '+parsed.filter(e=>e.done).length+' terminés, '+added+' matchs ajoutés, '+marketMatched+' cotes 1N2 associées.');
   }
  }catch(e){console.log('Compétitions UEFA indisponibles pour cette mise à jour : '+e.message)}
+ // Coupes nationales : ESPN fournit calendrier, résultats et scores en direct.
+ // Les probabilités sont calculées à partir des matchs déjà joués dans chaque coupe ;
+ // aucune cote bookmaker n'est simulée.
+ try {
+  const seasonStart=new Date().getMonth()>=6?new Date().getFullYear():new Date().getFullYear()-1;
+  const fromDate=String(seasonStart)+'0801';
+  const toDate=off(45).toISOString().slice(0,10).replace(/-/g,'');
+  const cups=[
+   {slug:'ger.dfb_pokal',prefix:'dfb-espn-',name:'Coupe d’Allemagne'},
+   {slug:'ita.coppa_italia',prefix:'citi-espn-',name:'Coupe d’Italie'}
+  ];
+  for(const cup of cups){
+   const url='https://site.api.espn.com/apis/site/v2/sports/soccer/'+cup.slug+'/scoreboard?dates='+fromDate+'-'+toDate;
+   const response=await fetch(url,{headers:{'Accept':'application/json'}});
+   if(!response.ok)throw new Error('ESPN '+response.status+' ('+cup.slug+')');
+   const json=await response.json(),events=Array.isArray(json.events)?json.events:[];
+   const parsed=events.map(e=>{
+    const comp=(e.competitions||[])[0],teams=comp&&comp.competitors||[];
+    const home=teams.find(t=>t.homeAway==='home'),away=teams.find(t=>t.homeAway==='away');
+    if(!home||!away||!home.team||!away.team||!e.date)return null;
+    const status=comp.status&&comp.status.type,done=!!(status&&status.completed);
+    const hs=home.score==null?null:Number(home.score),as=away.score==null?null:Number(away.score);
+    const clock=comp.status&&comp.status.displayClock||'',desc=String(status&&status.description||''),state=String(status&&status.state||'');
+    const mm=String(clock).match(/^(\\d+)/);
+    const liveStatus=done?'FINISHED':/half.?time|halftime/i.test(desc)?'PAUSED':state==='in'?'IN_PLAY':state==='pre'?'TIMED':null;
+    return {event:e,home,away,done,hs,as,date:new Date(e.date),liveStatus,liveMinute:mm?Number(mm[1]):null,
+     homeName:home.team.displayName||home.team.name||'Domicile',awayName:away.team.displayName||away.team.name||'Extérieur'};
+   }).filter(e=>e&&Number.isFinite(e.date.getTime()));
+   const completed=parsed.filter(e=>e.done&&Number.isFinite(e.hs)&&Number.isFinite(e.as));
+   const form={};let goals=0,teamGames=0;
+   const teamStat=name=>form[name]||(form[name]={gf:0,ga:0,n:0});
+   completed.forEach(e=>{
+    const h=teamStat(e.homeName),a=teamStat(e.awayName);
+    h.gf+=e.hs;h.ga+=e.as;h.n++;a.gf+=e.as;a.ga+=e.hs;a.n++;
+    goals+=e.hs+e.as;teamGames+=2;
+   });
+   const avgGoals=teamGames?goals/teamGames:2.7;
+   const smooth=(v,n)=>((v||0)+avgGoals*3)/(n+3);
+   const cupOld=Object.fromEntries(prev.filter(m=>String(m.id).startsWith(cup.prefix)).map(m=>[String(m.id),m]));
+   let added=0;
+   for(const e of parsed){
+    const d=day(e.date);
+    if(d<day(off(-14))||d>day(off(45)))continue;
+    const id=cup.prefix+e.event.id,prior=cupOld[id],started=e.date.getTime()<=Date.now()||e.done;
+    if(started&&!prior)continue;
+    const H=teamStat(e.homeName),A=teamStat(e.awayName);
+    const hgf=smooth(H.gf,H.n),hga=smooth(H.ga,H.n),agf=smooth(A.gf,A.n),aga=smooth(A.ga,A.n);
+    const lh=Math.max(.25,Math.min(3.8,1.42*(hgf/avgGoals)*(aga/avgGoals)));
+    const la=Math.max(.25,Math.min(3.8,1.12*(agf/avgGoals)*(hga/avgGoals)));
+    const px=model(lh,la),score=e.done&&Number.isFinite(e.hs)&&Number.isFinite(e.as)?[e.hs,e.as]:null;
+    let m={id,lg:cup.name,home:e.homeName,away:e.awayName,d,
+     h:new Intl.DateTimeFormat('fr-FR',{...tz,hour:'2-digit',minute:'2-digit'}).format(e.date),
+     hc:e.home.team.logo||'',ac:e.away.team.logo||'',
+     p1:r3(px.p1),pN:r3(px.pN),p2:r3(px.p2),btts:r3(px.btts),o25:r3(px.o25),o15:r3(px.o15),scs:px.scs,
+     x:[r3(lh),r3(la)],fm:[H.n,A.n],ng:[H.n,A.n],r:score,lock:started?1:0,
+     ia:'Modèle statistique de coupe : résultats déjà joués, buts marqués/encaissés et avantage du terrain. Échantillon parfois limité ; cotes bookmaker non disponibles.',
+     pt:new Date().toISOString(),b0:[r3(px.p1),r3(px.pN),r3(px.p2)]};
+    if(started&&prior){
+     m={...m,...prior,d,h:m.h,r:score||prior.r||null,lock:1};
+     if(e.liveStatus){
+      m.liveStatus=e.liveStatus;m.liveScore=Number.isFinite(e.hs)&&Number.isFinite(e.as)?[e.hs,e.as]:(prior.liveScore||null);
+      m.liveMinute=e.liveStatus==='IN_PLAY'?e.liveMinute:null;m.liveAdded=null;m.liveUpdatedAt=new Date().toISOString();m.liveSource='ESPN';
+     }
+    }else m=applyExperts(m);
+    out.push(m);seen.add(id);added++;
+   }
+   console.log(cup.name+' ESPN : '+parsed.length+' événements, '+completed.length+' terminés, '+added+' rencontres ajoutées.');
+  }
+ }catch(e){console.log('Coupes nationales ESPN indisponibles : '+e.message)}
  // Matchs manuels : intégrer les rencontres déclarées dans expert.js, absentes des flux API.
  for(const extra of MANUAL_EXTRA){
   if(!extra||!extra.id||!extra.d||extra.d<from||extra.d>last)continue;
