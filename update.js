@@ -600,7 +600,7 @@ function applyExperts(m){const e=EXPL.find(x=>same(m.home,x.h)&&same(m.away,x.a)
     if(marketEvent){
      if(marketEvent.hc&&!m.hc)m.hc=marketEvent.hc;
      if(marketEvent.ac&&!m.ac)m.ac=marketEvent.ac;
-     if(Array.isArray(marketEvent.p))m=blendMarketOdds(m,marketEvent,.55);
+     if(Array.isArray(marketEvent.p))m=blendMarketOdds(m,marketEvent,MARKET_WEIGHT);
     }
     out.push(m);seen.add(id);added++;
    }
