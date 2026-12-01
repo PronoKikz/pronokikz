@@ -19,8 +19,8 @@ async function fetchOdds(key){
  const fixtureMap=new Map(fixtures.map(f=>[String(f.match_id),f])),grouped=new Map();
  for(const row of rows){const id=String(row.match_id||'');if(!id||!fixtureMap.has(id))continue;if(!grouped.has(id))grouped.set(id,[]);grouped.get(id).push(row);}
  const result=[];
- for(const [id,bookRows] of grouped){
-  const f=fixtureMap.get(id),p=[0,0,0],counts=[0,0,0],best={h2h:{},totals:{},btts:{}};
+ for(const [id,f] of fixtureMap){
+  const bookRows=grouped.get(id)||[],p=[0,0,0],counts=[0,0,0],best={h2h:{},totals:{},btts:{}};
   let btts=0,bttsN=0,o25=0,o25N=0;
   const save=(slot,k,v,book)=>{if(v&&(!best[slot][k]||v>best[slot][k].price))best[slot][k]={price:v,bookmaker:book};};
   for(const row of bookRows){
@@ -39,7 +39,7 @@ async function fetchOdds(key){
   }
   result.push({h:f.match_hometeam_name,a:f.match_awayteam_name,p:counts.every(Boolean)?p.map((v,i)=>v/counts[i]):null,o:o25N?o25/o25N:null,btts:bttsN?btts/bttsN:null,quotes:best,hc:f.team_home_badge||'',ac:f.team_away_badge||'',oddsAt:new Date().toISOString(),matchId:id,league:f.league_name,matchDate:f.match_date});
  }
- console.log('APIFootball : '+fixtures.length+' fixtures, '+rows.length+' lignes bookmakers, '+result.length+' matchs avec cotes 1N2 ('+from+' → '+to+').');
+ console.log('APIFootball : '+fixtures.length+' fixtures, '+rows.length+' lignes bookmakers, '+result.filter(e=>Array.isArray(e.p)).length+' matchs avec cotes 1N2 ('+from+' → '+to+').');
  return result;
 }
 module.exports={fetchOdds};
