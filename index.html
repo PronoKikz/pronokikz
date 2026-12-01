@@ -161,14 +161,16 @@ function safeCands(open){
  return diversify(ranked,6)
 }
 function comboLegs(m,minLegP){
- const hasMarket=Array.isArray(m.mkp)&&m.mkp.length===3&&m.mkp.every(x=>Number.isFinite(x)&&x>0)||!!(m.mkOdds&&m.mkOdds.h2h&&m.mkOdds.h2h.home&&m.mkOdds.h2h.draw&&m.mkOdds.h2h.away);
- const out=hasMarket?allLegs(m).filter(x=>x.kd==='x2'&&x.p>=minLegP&&x.p<=.90):[];
- const t=m.mkOdds&&m.mkOdds.totals,o25=marketAwareOver25(m);
- if(t&&t.over25&&t.under25&&Number.isFinite(o25)){
-  if(o25>=minLegP&&o25<=.90)out.push(mk(m,'+2,5 buts',o25,'o25','plus'));
-  if(1-o25>=minLegP&&1-o25<=.90)out.push(mk(m,'-2,5 buts',1-o25,'o25','moins'));
- }
- return out;
+ // Les tickets principaux reposent uniquement sur des probabilités de marché vérifiables.
+ // Pas de cote ni de probabilité de marché disponible = pas de sélection forcée.
+ const hasMarket=(Array.isArray(m.mkp)&&m.mkp.length===3&&m.mkp.every(x=>Number.isFinite(x)&&x>0))||
+  !!(m.mkOdds&&m.mkOdds.h2h&&m.mkOdds.h2h.home&&m.mkOdds.h2h.draw&&m.mkOdds.h2h.away);
+ if(!hasMarket)return [];
+ // Pour augmenter la fiabilité, on ne retient que les doubles chances 1N/N2.
+ // Le 12 (pas de nul) est plus volatil : seuil renforcé.
+ return dc(m).filter(([side,p])=>p>= (side==='12'?Math.max(.78,minLegP):minLegP)&&p<=.92)
+  .map(([side,p])=>mk(m,side==='1N'?teamName(m.home)+' ou nul':side==='N2'?teamName(m.away)+' ou nul':'Pas de match nul',p,'x2',side))
+  .sort((a,b)=>b.p-a.p);
 }
 function dailyComboCands(open,minP,maxP,maxLegs,minLegP,minLegs){
  let states=[{l:[],p:1}],pool=[];
@@ -411,9 +413,10 @@ function render(){
  if(view==='d'||view==='m'){
   const upcoming=dm.filter(m=>isOpen(m)&&m.p1!=null&&m.pN!=null&&m.p2!=null);
   if(upcoming.length>=2){
-   comboSection('⭐ PRONO PRINCIPAL · 3 COMBINÉS', 'tip', dailyComboCands(upcoming,.30,.50,3,.65,2), 'Priorité absolue à la probabilité de réussite : 2 à 3 sélections, chaque choix doit atteindre au moins 65 %. Cote totale théorique supérieure à 2. Aucun ticket forcé.');
-   comboSection('🔥 PRONO ALTERNATIF · 3 COMBINÉS', 'fun', dailyComboCands(upcoming,.12,.30,4,.60,2), 'Risque supérieur : 2 à 4 sélections, chaque choix doit atteindre au moins 60 %. Le ticket est retenu pour sa probabilité, pas pour gonfler artificiellement la cote.');
-   comboSection('💥 GROSSE COTE · 3 COMBINÉS', 'c2', dailyComboCands(upcoming,.045,.15,5,.58,3), 'Ticket spéculatif de 3 à 5 sélections, chacune à au moins 58 %. La probabilité de réussite reste faible : mise réduite, jamais un pari sûr.');
+   comboSection('⭐ PRONO PRINCIPAL · 3 TICKETS', 'tip', dailyComboCands(upcoming,.30,.50,2,.70,2), 'Priorité à la régularité : exactement 2 matchs, uniquement en double chance 1N/N2 (ou 12 si le modèle la juge très solide). Chaque sélection doit atteindre 70 % et le combiné doit garder une probabilité estimée d’au moins 30 %. Cote théorique entre 2 et 3,33. Pas de pari forcé.');
+   comboSection('🔥 PRONO ALTERNATIF · 2 TICKETS', 'fun', dailyComboCands(upcoming,.20,.35,3,.65,3), 'Risque modéré : 3 matchs maximum, chaque double chance doit atteindre 65 %. Le ticket n’apparaît que si sa probabilité combinée estimée reste entre 20 et 35 %.');
+   comboSection('💥 GROSSE COTE · 1 TICKET', 'c2', dailyComboCands(upcoming,.06,.15,5,.60,4), 'Option très spéculative : 4 à 5 doubles chances, chacune à au moins 60 %. La probabilité de gagner reste faible ; ce ticket ne doit pas être confondu avec le prono principal.');
+
   }
  }
  const fn=dm.map(chk).filter(Boolean),wins=fn.filter(x=>x.r).length,losses=fn.length-wins;
