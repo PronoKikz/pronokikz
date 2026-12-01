@@ -542,7 +542,8 @@ function applyExperts(m){const e=EXPL.find(x=>same(m.home,x.h)&&same(m.away,x.a)
    let cupOdds=[];if(OD){try{cupOdds=await oddsFor(cup.slug)}catch(err){console.log('Cotes '+cup.name+' indisponibles : '+err.message)}}
    const form={...domestic.form};let goals=domestic.avgGoals*2,teamGames=2;
    const teamStat=name=>form[nz(name)]||(form[nz(name)]={gf:0,ga:0,n:0});
-   const knownCupLogos={'bayern munchen':'https://crests.football-data.org/5.png','hertha bsc':'https://crests.football-data.org/9.png','sv darmstadt 98':'https://crests.football-data.org/99.png'};\n   const logoFor=name=>domestic.logos[nz(name)]||Object.entries(domestic.logos).find(([k])=>nz(k)===nz(name)||nz(k).includes(nz(name))||nz(name).includes(nz(k)))?.[1]||knownCupLogos[nz(name)]||'';
+   const knownCupLogos={'bayern munchen':'https://crests.football-data.org/5.png','hertha bsc':'https://crests.football-data.org/9.png','sv darmstadt 98':'https://crests.football-data.org/99.png'};
+   const logoFor=name=>domestic.logos[nz(name)]||Object.entries(domestic.logos).find(([k])=>nz(k)===nz(name)||nz(k).includes(nz(name))||nz(name).includes(nz(k)))?.[1]||knownCupLogos[nz(name)]||'';
    completed.forEach(e=>{
     const h=teamStat(e.homeName),a=teamStat(e.awayName);
     h.gf+=e.hs;h.ga+=e.as;h.n++;a.gf+=e.as;a.ga+=e.hs;a.n++;
