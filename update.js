@@ -641,3 +641,5 @@ function applyExperts(m){const e=EXPL.find(x=>same(m.home,x.h)&&same(m.away,x.a)
 })().catch(e=>{console.error(e.message);process.exit(1)});
 
 // Déclenchement de la synchronisation des résultats terminés du 24/11/2026.
+
+// Relance technique du calendrier et des scores du 01/12/2026.
