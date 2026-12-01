@@ -571,7 +571,7 @@ function applyExperts(m){const e=EXPL.find(x=>same(m.home,x.h)&&same(m.away,x.a)
      'milan':1.70,'monza':.92,'atalanta':1.66,'udinese':1.12
     };
     const rating=(name,S)=>{
-     const key=nz(name),base=strength[key]??Object.entries(strength).find(([k])=>k.includes(key)||key.includes(k))?.[1]??1;
+     const key=nz(name),base=strength[key]??Object.entries(strength).find(([k])=>nz(k)===key||nz(k).includes(key)||key.includes(nz(k)))?.[1]??1;
      const played=Number(S.n)||0;
      if(played<2)return base;
      const gf=Number(S.gf)/played,ga=Number(S.ga)/played;
