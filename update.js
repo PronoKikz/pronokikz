@@ -471,6 +471,29 @@ function applyExperts(m){const e=EXPL.find(x=>same(m.home,x.h)&&same(m.away,x.a)
    {slug:'ger.dfb_pokal',prefix:'dfb-espn-',name:'Coupe d’Allemagne'},
    {slug:'ita.coppa_italia',prefix:'citi-espn-',name:'Coupe d’Italie'}
   ];
+  const domesticData={};
+  for(const [slug,leagueCode] of [['ger.dfb_pokal','BL1'],['ita.coppa_italia','SA']]){
+   try{
+    const response=await get('/competitions/'+leagueCode+'/matches?status=FINISHED');
+    const form={},logos={};let totalGoals=0,totalWeight=0;
+    const stat=name=>form[nz(name)]||(form[nz(name)]={gf:0,ga:0,n:0});
+    for(const match of response.matches||[]){
+     if(!fin(match))continue;
+     const hg=match.score.fullTime.home,ag=match.score.fullTime.away;
+     const weight=Math.pow(.5,Math.max(0,(Date.now()-new Date(match.utcDate).getTime())/864e5)/70);
+     const H=stat(match.homeTeam.name||match.homeTeam.shortName),A=stat(match.awayTeam.name||match.awayTeam.shortName);
+     H.gf+=weight*hg;H.ga+=weight*ag;H.n+=weight;
+     A.gf+=weight*ag;A.ga+=weight*hg;A.n+=weight;
+     totalGoals+=weight*(hg+ag);totalWeight+=2*weight;
+    }
+    try{
+     const teams=(await get('/competitions/'+leagueCode+'/teams')).teams||[];
+     teams.forEach(team=>{if(team.name&&team.crest)logos[nz(team.name)]=team.crest;if(team.shortName&&team.crest)logos[nz(team.shortName)]=team.crest});
+    }catch(e){console.log('Logos '+leagueCode+' indisponibles : '+e.message)}
+    domesticData[slug]={form,logos,avgGoals:totalWeight?totalGoals/totalWeight:2.7};
+    console.log('Forme domestique '+leagueCode+' : '+Object.keys(form).length+' clubs, '+Object.keys(logos).length+' logos.');
+   }catch(e){console.log('Forme domestique '+leagueCode+' indisponible : '+e.message);domesticData[slug]={form:{},logos:{},avgGoals:2.7}}
+  }
   for(const cup of cups){
    const url='https://site.api.espn.com/apis/site/v2/sports/soccer/'+cup.slug+'/scoreboard?dates='+fromDate+'-'+toDate;
    const response=await fetch(url,{headers:{'Accept':'application/json'}});
@@ -516,8 +539,9 @@ function applyExperts(m){const e=EXPL.find(x=>same(m.home,x.h)&&same(m.away,x.a)
      done:false,hs:null,as:null,date:kickoff,liveStatus:'TIMED',liveMinute:null,homeName,awayName});
    }
    const completed=parsed.filter(e=>e.done&&Number.isFinite(e.hs)&&Number.isFinite(e.as));
-   const form={};let goals=0,teamGames=0;
-   const teamStat=name=>form[name]||(form[name]={gf:0,ga:0,n:0});
+   const domestic=domesticData[cup.slug]||{form:{},logos:{},avgGoals:2.7};
+   const form={...domestic.form};let goals=domestic.avgGoals*2,teamGames=2;
+   const teamStat=name=>form[nz(name)]||(form[nz(name)]={gf:0,ga:0,n:0});
    completed.forEach(e=>{
     const h=teamStat(e.homeName),a=teamStat(e.awayName);
     h.gf+=e.hs;h.ga+=e.as;h.n++;a.gf+=e.as;a.ga+=e.hs;a.n++;
@@ -539,7 +563,7 @@ function applyExperts(m){const e=EXPL.find(x=>same(m.home,x.h)&&same(m.away,x.a)
     const px=model(lh,la),score=e.done&&Number.isFinite(e.hs)&&Number.isFinite(e.as)?[e.hs,e.as]:null;
     let m={id,lg:cup.name,home:e.homeName,away:e.awayName,d,
      h:new Intl.DateTimeFormat('fr-FR',{...tz,hour:'2-digit',minute:'2-digit'}).format(e.date),
-     hc:e.home.team.logo||'',ac:e.away.team.logo||'',
+     hc:e.home.team.logo||domestic.logos[nz(e.homeName)]||'',ac:e.away.team.logo||domestic.logos[nz(e.awayName)]||'',
      p1:r3(px.p1),pN:r3(px.pN),p2:r3(px.p2),btts:r3(px.btts),o25:r3(px.o25),o15:r3(px.o15),scs:px.scs,
      x:[r3(lh),r3(la)],fm:[H.n,A.n],ng:[H.n,A.n],r:score,lock:started?1:0,
      ia:'Modèle statistique de coupe : résultats déjà joués, buts marqués/encaissés et avantage du terrain. Échantillon parfois limité ; cotes bookmaker non disponibles.',
