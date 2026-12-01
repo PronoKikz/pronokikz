@@ -27,6 +27,7 @@ jobs:
       - run: node tests/ai-scorer.test.js
       - run: node tests/scorer.test.js
       - run: node tests/predictor.test.js
+      - run: node tests/market-calibration.test.js
       - run: node --check backtest.js
       - run: node tests/backtest.test.js
       - run: node backtest.js
