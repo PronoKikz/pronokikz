@@ -488,6 +488,32 @@ function applyExperts(m){const e=EXPL.find(x=>same(m.home,x.h)&&same(m.away,x.a)
     return {event:e,home,away,done,hs,as,date:new Date(e.date),liveStatus,liveMinute:mm?Number(mm[1]):null,
      homeName:home.team.displayName||home.team.name||'Domicile',awayName:away.team.displayName||away.team.name||'Extérieur'};
    }).filter(e=>e&&Number.isFinite(e.date.getTime()));
+   // Secours calendrier officiel : certains flux ESPN ne renvoient pas les journées futures
+   // lorsqu'on demande une plage de dates. On complète uniquement les affiches vérifiées.
+   const fallback={
+    'ger.dfb_pokal':[
+     ['2026-12-01','18:00','VfB Stuttgart','Dynamo Dresden'],['2026-12-01','18:00','Holstein Kiel','1. FC Köln'],
+     ['2026-12-01','20:45','Bayern München','Hertha BSC'],['2026-12-01','20:45','Borussia Mönchengladbach','SV Darmstadt 98'],
+     ['2026-12-02','18:00','Bayer Leverkusen','RB Leipzig'],['2026-12-02','18:00','1. FC Kaiserslautern','SC Freiburg'],
+     ['2026-12-02','20:45','Eintracht Frankfurt','Borussia Dortmund'],['2026-12-02','20:45','VfL Bochum','FC Augsburg']
+    ],
+    'ita.coppa_italia':[
+     ['2026-12-01','20:00','Inter','Genoa'],['2026-12-02','20:00','Como','Cremonese'],
+     ['2026-12-03','20:00','Juventus','Sassuolo'],['2026-12-15','20:00','Bologna','Palermo'],
+     ['2026-12-16','20:00','Napoli','Fiorentina'],['2027-01-12','20:00','Roma','Hellas Verona'],
+     ['2027-01-13','20:00','Milan','Monza'],['2027-01-26','20:00','Atalanta','Udinese']
+    ]
+   }[cup.slug]||[];
+   for(const [date,time,homeName,awayName] of fallback){
+    const kickoff=new Date(date+'T'+time+':00+01:00');
+    if(!Number.isFinite(kickoff.getTime())||kickoff<off(-14)||kickoff>off(45))continue;
+    const exists=parsed.some(e=>day(e.date)===date&&same(e.homeName,homeName)&&same(e.awayName,awayName));
+    if(exists)continue;
+    const team=(name)=>({displayName:name,name,logo:''});
+    parsed.push({event:{id:'fallback-'+cup.prefix+date+'-'+homeName.replace(/[^a-z0-9]/gi,'')},
+     home:{team:team(homeName),score:null},away:{team:team(awayName),score:null},
+     done:false,hs:null,as:null,date:kickoff,liveStatus:'TIMED',liveMinute:null,homeName,awayName});
+   }
    const completed=parsed.filter(e=>e.done&&Number.isFinite(e.hs)&&Number.isFinite(e.as));
    const form={};let goals=0,teamGames=0;
    const teamStat=name=>form[name]||(form[name]={gf:0,ga:0,n:0});
