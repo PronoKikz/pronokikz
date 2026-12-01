@@ -416,7 +416,8 @@ function render(){
    comboSection('⭐ PRONO PRINCIPAL · 3 TICKETS', 'tip', dailyComboCands(upcoming,.30,.50,2,.70,2), 'Priorité à la régularité : exactement 2 matchs, uniquement en double chance 1N/N2 (ou 12 si le modèle la juge très solide). Chaque sélection doit atteindre 70 % et le combiné doit garder une probabilité estimée d’au moins 30 %. Cote théorique entre 2 et 3,33. Pas de pari forcé.');
    comboSection('🔥 PRONO ALTERNATIF · 2 TICKETS', 'fun', dailyComboCands(upcoming,.20,.35,3,.65,3), 'Risque modéré : 3 matchs maximum, chaque double chance doit atteindre 65 %. Le ticket n’apparaît que si sa probabilité combinée estimée reste entre 20 et 35 %.');
    comboSection('💥 GROSSE COTE · 1 TICKET', 'c2', dailyComboCands(upcoming,.06,.15,5,.60,4), 'Option très spéculative : 4 à 5 doubles chances, chacune à au moins 60 %. La probabilité de gagner reste faible ; ce ticket ne doit pas être confondu avec le prono principal.');
-
+  } else {
+   A.appendChild(h('div','card tip',null,h('div','ttl','⭐ MON CONSEIL'),h('p','ia','Pas assez de matchs à venir aujourd’hui pour construire un combiné sérieux. Il faut au moins 2 matchs avec des données de marché fiables. Je préfère ne pas te proposer un ticket forcé.')));
   }
  }
  const fn=dm.map(chk).filter(Boolean),wins=fn.filter(x=>x.r).length,losses=fn.length-wins;
