@@ -9,7 +9,7 @@ const fs=require('fs');
 const K=process.env.FOOTBALL_DATA_API_KEY || process.env.FOOTBALL_DATA_KEY,OD=process.env.APIFOOTBALL_API_KEY,CODES=[...new Set([...(process.env.LEAGUES||'FL1,PL,PD,SA,BL1,CL,PPL,DFB,CIT').split(','),'FL2'])].filter(c=>c!=='ELC'&&c!=='DED');
 if(!K){console.error('Clé Football Data manquante : renseigne FOOTBALL_DATA_API_KEY (ou FOOTBALL_DATA_KEY) dans .env ou dans les secrets GitHub.');process.exit(1)}
 // DFB-Pokal et Coppa Italia sont récupérées par Football-Data ; aucun marché bookmaker n'est inventé sans correspondance validée.
-const SPORT={DFB:null,CIT:null,FL1:'soccer_france_ligue_one',FL2:'soccer_france_ligue_two',PL:'soccer_epl',PD:'soccer_spain_la_liga',SA:'soccer_italy_serie_a',BL1:'soccer_germany_bundesliga',CL:'soccer_uefa_champs_league',PPL:'soccer_portugal_primeira_liga',DED:'soccer_netherlands_eredivisie',ELC:'soccer_efl_champ',UWCL:'soccer_uefa_champs_league_women',NATIONS:'soccer_uefa_nations_league'};
+const SPORT={DFB:'cup',CIT:'cup',FL1:'soccer_france_ligue_one',FL2:'soccer_france_ligue_two',PL:'soccer_epl',PD:'soccer_spain_la_liga',SA:'soccer_italy_serie_a',BL1:'soccer_germany_bundesliga',CL:'soccer_uefa_champs_league',PPL:'soccer_portugal_primeira_liga',DED:'soccer_netherlands_eredivisie',ELC:'soccer_efl_champ',UWCL:'soccer_uefa_champs_league_women',NATIONS:'soccer_uefa_nations_league'};
 const get=async(p,n=0)=>{const r=await fetch('https://api.football-data.org/v4'+p,{headers:{'X-Auth-Token':K}});if(r.status===429&&n<3){console.log('limite atteinte, pause 65 s');await new Promise(z=>setTimeout(z,65000));return get(p,n+1)}if(!r.ok)throw new Error(p+' -> '+r.status);return r.json()};
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const tz={timeZone:'Europe/Paris'},day=d=>new Intl.DateTimeFormat('en-CA',tz).format(d),off=n=>new Date(Date.now()+n*864e5);
@@ -540,6 +540,7 @@ function applyExperts(m){const e=EXPL.find(x=>same(m.home,x.h)&&same(m.away,x.a)
    }
    const completed=parsed.filter(e=>e.done&&Number.isFinite(e.hs)&&Number.isFinite(e.as));
    const domestic=domesticData[cup.slug]||{form:{},logos:{},avgGoals:2.7};
+   let cupOdds=[];if(OD){try{cupOdds=await oddsFor(cup.slug)}catch(err){console.log('Cotes '+cup.name+' indisponibles : '+err.message)}}
    const form={...domestic.form};let goals=domestic.avgGoals*2,teamGames=2;
    const teamStat=name=>form[nz(name)]||(form[nz(name)]={gf:0,ga:0,n:0});
    completed.forEach(e=>{
@@ -558,8 +559,28 @@ function applyExperts(m){const e=EXPL.find(x=>same(m.home,x.h)&&same(m.away,x.a)
     if(started&&!prior)continue;
     const H=teamStat(e.homeName),A=teamStat(e.awayName);
     const hgf=smooth(H.gf,H.n),hga=smooth(H.ga,H.n),agf=smooth(A.gf,A.n),aga=smooth(A.ga,A.n);
-    const lh=Math.max(.25,Math.min(3.8,1.42*(hgf/avgGoals)*(aga/avgGoals)));
-    const la=Math.max(.25,Math.min(3.8,1.12*(agf/avgGoals)*(hga/avgGoals)));
+    // Si les flux de statistiques ne couvrent pas un club (cas fréquent en coupe),
+    // utiliser une force d'équipe distincte plutôt que le même 1.42 / 1.12 pour tous.
+    const strength={
+     'vfb stuttgart':1.48,'dynamo dresden':.78,'holstein kiel':1.02,'1. fc koln':1.16,'1. fckoln':1.16,
+     'bayern munchen':2.18,'hertha bsc':.91,'borussia monchengladbach':1.30,'sv darmstadt 98':.91,
+     'bayer leverkusen':1.72,'rb leipzig':1.63,'1. fc kaiserslautern':.86,'sc freiburg':1.25,
+     'eintracht frankfurt':1.38,'borussia dortmund':1.62,'vfl bochum':.88,'fc augsburg':1.08,
+     'inter':2.15,'genoa':.88,'como':1.15,'cremonese':.86,'juventus':1.82,'sassuolo':1.02,
+     'bologna':1.38,'palermo':.91,'napoli':1.76,'fiorentina':1.32,'roma':1.62,'hellas verona':.90,
+     'milan':1.70,'monza':.92,'atalanta':1.66,'udinese':1.12
+    };
+    const rating=(name,S)=>{
+     const key=nz(name),base=strength[key]??Object.entries(strength).find(([k])=>k.includes(key)||key.includes(k))?.[1]??1;
+     const played=Number(S.n)||0;
+     if(played<2)return base;
+     const gf=Number(S.gf)/played,ga=Number(S.ga)/played;
+     const formFactor=Math.max(.78,Math.min(1.22,1+(gf-1.35)*.10-(ga-1.25)*.08));
+     return base*.65+base*formFactor*.35;
+    };
+    const ratio=rating(e.homeName,H)/Math.max(.5,rating(e.awayName,A));
+    const lh=Math.max(.30,Math.min(3.8,1.48*Math.sqrt(ratio)));
+    const la=Math.max(.25,Math.min(3.8,1.12/Math.sqrt(ratio)));
     const px=model(lh,la),score=e.done&&Number.isFinite(e.hs)&&Number.isFinite(e.as)?[e.hs,e.as]:null;
     let m={id,lg:cup.name,home:e.homeName,away:e.awayName,d,
      h:new Intl.DateTimeFormat('fr-FR',{...tz,hour:'2-digit',minute:'2-digit'}).format(e.date),
@@ -575,6 +596,12 @@ function applyExperts(m){const e=EXPL.find(x=>same(m.home,x.h)&&same(m.away,x.a)
       m.liveMinute=e.liveStatus==='IN_PLAY'?e.liveMinute:null;m.liveAdded=null;m.liveUpdatedAt=new Date().toISOString();m.liveSource='ESPN';
      }
     }else m=applyExperts(m);
+    const marketEvent=findOddsMatch(cupOdds,e.homeName,e.awayName);
+    if(marketEvent){
+     if(marketEvent.hc&&!m.hc)m.hc=marketEvent.hc;
+     if(marketEvent.ac&&!m.ac)m.ac=marketEvent.ac;
+     if(Array.isArray(marketEvent.p))m=blendMarketOdds(m,marketEvent,.55);
+    }
     out.push(m);seen.add(id);added++;
    }
    console.log(cup.name+' ESPN : '+parsed.length+' événements, '+completed.length+' terminés, '+added+' rencontres ajoutées.');
