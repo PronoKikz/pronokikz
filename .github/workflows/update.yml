@@ -8,6 +8,7 @@ on:
       - main
     paths:
       - 'update.js'
+      - 'apifootball-odds.js'
       - 'predictor.js'
       - 'expert.js'
       - 'scorer.js'
