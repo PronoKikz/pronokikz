@@ -323,73 +323,42 @@ const buildFiveAdviceCombos = (matches: Match[], offsets: Record<number,number>)
  const candidates: ComboPick[] = [];
  matches.forEach(m => {
   if(!hasFreshMarketOdds(m,12)) return;
-  const selectionRaw=normalizeSelection(m.fin);
-  const selection=selectionRaw==='2N'?'N2':selectionRaw;
-  if(!['1','2','1N','N2'].includes(selection)) return;
-  const [p1,pN,p2]=effective1x2(m);
+  const selectionRaw=normalizeSelection(m.fin),selection=selectionRaw==='2N'?'N2':selectionRaw;
+  const [p1,pN,p2]=effective1x2(m),quotes=[m.mkOdds?.h2h?.home,m.mkOdds?.h2h?.draw,m.mkOdds?.h2h?.away];
   const base={id:String(m.id),match:(m.home||'?')+' – '+(m.away||'?'),league:m.lg||'Compétition',kickoff:dateLabel(m.d,m.h),analysis:m.ia,reason:m.ex||'Sélection reprise du pronostic affiché dans l’onglet Match.'};
-  const quotes=[m.mkOdds?.h2h?.home,m.mkOdds?.h2h?.draw,m.mkOdds?.h2h?.away];
-  let probability=0,odds=0,market='',bookmaker='',estimated=false;
   if(selection==='1'||selection==='2'){
-   const index=selection==='1'?0:2,quote=quotes[index];
-   probability=index===0?p1:p2;
-   if(!quote||!Number.isFinite(quote.price)||quote.price<=1)return;
-   odds=quote.price;market=selection==='1'?'Victoire domicile (1)':'Victoire extérieure (2)';bookmaker=quote.bookmaker||'Marché 1N2';
-  } else {
-   if(!quotes.every(q=>q&&Number.isFinite(q.price)&&q.price>1))return;
-   const implied=quotes.map(q=>1/q!.price),total=implied.reduce((a,b)=>a+b,0);
-   const selected=selection==='1N'?implied[0]+implied[1]:implied[1]+implied[2];
-   probability=selection==='1N'?p1+pN:pN+p2;
-   if(total<=0||selected<=0)return;
-   odds=total/selected;
-   market=selection==='1N'?'Double chance 1N':'Double chance 2N';
-   bookmaker='Cote estimée depuis le marché 1N2';estimated=true;
+   const i=selection==='1'?0:2,q=quotes[i],probability=i===0?p1:p2;
+   if(q&&Number.isFinite(q.price)&&q.price>1&&probability>=0.48&&probability<=0.94)candidates.push({...base,market:selection==='1'?'Victoire domicile (1)':'Victoire extérieure (2)',probability,odds:q.price,bookmaker:q.bookmaker||'Marché 1N2',oddsAt:m.mkOddsAt});
+  }else if((selection==='1N'||selection==='N2')&&quotes.every(q=>q&&Number.isFinite(q.price)&&q.price>1)){
+   const implied=quotes.map(q=>1/q!.price),total=implied.reduce((a,b)=>a+b,0),selected=selection==='1N'?implied[0]+implied[1]:implied[1]+implied[2],probability=selection==='1N'?p1+pN:pN+p2;
+   if(total>0&&selected>0&&probability>=0.48&&probability<=0.94)candidates.push({...base,market:selection==='1N'?'Double chance 1N':'Double chance 2N',probability,odds:total/selected,bookmaker:'Cote estimée depuis le marché 1N2',oddsAt:m.mkOddsAt,estimated:true});
   }
-  if(!Number.isFinite(probability)||probability<0.48||probability>0.94||!Number.isFinite(odds)||odds<=1.01)return;
-  candidates.push({...base,market,probability,odds,bookmaker,oddsAt:m.mkOddsAt,estimated});
+  // BTTS : ajout seulement si le modèle estime OUI ou NON à au moins 78 %, avec cotes bookmaker récentes.
+  if(m.btts!=null&&Number.isFinite(m.btts)&&m.mkOdds?.btts?.yes&&m.mkOdds?.btts?.no){
+   [{label:'Les 2 équipes marquent : OUI',probability:m.btts,quote:m.mkOdds.btts.yes},{label:'Les 2 équipes marquent : NON',probability:1-m.btts,quote:m.mkOdds.btts.no}].forEach(option=>{
+    if(option.probability<0.78||option.probability>0.96||!Number.isFinite(option.quote.price)||option.quote.price<=1.01)return;
+    candidates.push({...base,market:option.label,probability:option.probability,odds:option.quote.price,bookmaker:option.quote.bookmaker||'Marché BTTS',oddsAt:m.mkOddsAt});
+   });
+  }
  });
  if(candidates.length<2)return [];
- const pool=candidates.sort((a,b)=>b.probability-a.probability).slice(0,28);
- const bands=[
-  {title:'SAFE',min:2,max:2.8},
-  {title:'OBJECTIF',min:2.8,max:3.8},
-  {title:'INTERMÉDIAIRE',min:3.8,max:4.8},
-  {title:'GROSSE COTE',min:4.8,max:6},
-  {title:'FUN',min:6,max:9}
- ];
- const used:Combo[]=[];
+ const pool=candidates.sort((a,b)=>b.probability-a.probability).slice(0,40);
+ const bands=[{title:'SAFE',min:2,max:2.8},{title:'OBJECTIF',min:2.8,max:3.8},{title:'INTERMÉDIAIRE',min:3.8,max:4.8},{title:'GROSSE COTE',min:4.8,max:6},{title:'FUN',min:6,max:9}],used:Combo[]=[];
  return bands.map((band,index)=>{
   const found:Combo[]=[];
   const walk=(start:number,picks:ComboPick[],odds:number,probability:number)=>{
-   if(picks.length>=2&&odds>=band.min&&odds<band.max){
-    found.push({picks:[...picks],odds,probability});
-   }
+   if(picks.length>=2&&odds>=band.min&&odds<band.max)found.push({picks:[...picks],odds,probability});
    if(picks.length>=5||odds>=band.max)return;
-   for(let i=start;i<pool.length;i++){
-    const pick=pool[i];
-    if(picks.some(x=>x.id===pick.id))continue;
-    const nextOdds=odds*pick.odds;
-    if(nextOdds>=band.max)continue;
-    walk(i+1,[...picks,pick],nextOdds,probability*pick.probability);
-   }
+   for(let i=start;i<pool.length;i++){const pick=pool[i];if(picks.some(x=>x.id===pick.id))continue;const nextOdds=odds*pick.odds;if(nextOdds>=band.max)continue;walk(i+1,[...picks,pick],nextOdds,probability*pick.probability);}
   };
-  walk(0,[],1,1);
-  if(!found.length)return null;
-  found.sort((a,b)=>{
-   const overlap=(combo:Combo)=>used.reduce((sum,old)=>sum+combo.picks.filter(p=>old.picks.some(q=>q.id===p.id)).length,0);
-   const scoreA=a.probability-Math.abs(a.odds-(band.min+band.max)/2)*0.0002-overlap(a)*0.0005;
-   const scoreB=b.probability-Math.abs(b.odds-(band.min+band.max)/2)*0.0002-overlap(b)*0.0005;
-   return scoreB-scoreA;
-  });
-  const offset=Math.max(0,offsets[index]||0);
-  const shortlist=found.slice(0,Math.min(10,found.length));
-  const chosen=shortlist[offset%shortlist.length];
-  used.push(chosen);
+  walk(0,[],1,1);if(!found.length)return null;
+  found.sort((a,b)=>{const overlap=(combo:Combo)=>used.reduce((sum,old)=>sum+combo.picks.filter(p=>old.picks.some(q=>q.id===p.id)).length,0);return (b.probability-Math.abs(b.odds-(band.min+band.max)/2)*0.0002-overlap(b)*0.0005)-(a.probability-Math.abs(a.odds-(band.min+band.max)/2)*0.0002-overlap(a)*0.0005);});
+  const offset=Math.max(0,offsets[index]||0),shortlist=found.slice(0,Math.min(10,found.length)),chosen=shortlist[offset%shortlist.length];used.push(chosen);
   return {id:'advice-'+index+'-'+chosen.picks.map(p=>p.id+':'+p.market).join('|'),title:band.title,combo:chosen};
  }).filter((item):item is {id:string;title:string;combo:Combo}=>!!item);
-};
-
-const buildDailyParlay = (matches: Match[], seed: number, count: number): Combo | null => {
+ };
+ 
+ const buildDailyParlay = (matches: Match[], seed: number, count: number): Combo | null => {
  const candidates: ComboPick[]=[];
  matches.forEach(m=>{
   if(!hasFreshMarketOdds(m,12))return;
@@ -495,7 +464,7 @@ const checkForAppUpdate=async()=>{
  const liveLabel=(m:Match)=>{const status=String(m.liveStatus||'');if(status==='PAUSED')return 'MI-TEMPS';if(status==='SUSPENDED')return 'SUSPENDU';if(status==='IN_PLAY'){const hasSourceMinute=typeof m.liveMinute==='number'&&Number.isFinite(m.liveMinute);const kickoff=m.d&&m.h?new Date(m.d+'T'+m.h+':00').getTime():NaN;const elapsed=Number.isFinite(kickoff)?Math.max(0,Math.floor((clockNow-kickoff)/60000)):0;const minute=hasSourceMinute?m.liveMinute!:elapsed;return minute>0?`LIVE · ${minute}${m.liveAdded?`+${m.liveAdded}`:''}′`:'LIVE';}return '';};
  const liveScore=(m:Match)=>Array.isArray(m.liveScore)&&m.liveScore.length===2?m.liveScore:m.r;
  const upcoming=useMemo(()=>matches.filter(m=>{if(m.r||!m.d||!m.h)return false;const kickoff=new Date(m.d+'T'+m.h+':00');return !Number.isNaN(kickoff.getTime())&&kickoff.getTime()>Date.now();}).sort((a,b)=>(a.d||'').concat(a.h||'').localeCompare((b.d||'').concat(b.h||''))),[matches]);
-  const dailyCombos=useMemo(()=>{const now=Date.now(),limit=now+48*60*60*1000;const eligible=upcoming.filter(m=>{const kickoff=new Date((m.d||'')+'T'+(m.h||'00:00')+':00').getTime();return Number.isFinite(kickoff)&&kickoff>=now&&kickoff<=limit&&!['CANCELLED','POSTPONED','AWARDED'].includes(String(m.liveStatus||''));});return buildFiveAdviceCombos(eligible,comboRelaunch);},[upcoming,comboRelaunch]);
+  const dailyCombos=useMemo(()=>{const now=Date.now(),today=localDayKey();const eligible=upcoming.filter(m=>{const kickoff=new Date((m.d||'')+'T'+(m.h||'00:00')+':00').getTime();return m.d===today&&Number.isFinite(kickoff)&&kickoff>=now&&!['CANCELLED','POSTPONED','AWARDED'].includes(String(m.liveStatus||''));});return buildFiveAdviceCombos(eligible,comboRelaunch);},[upcoming,comboRelaunch]);
  const dailyLongshots=useMemo(()=>{const now=Date.now(),today=localDayKey();const eligible=upcoming.filter(m=>{const kickoff=new Date((m.d||'')+'T'+(m.h||'00:00')+':00').getTime();return m.d===today&&Number.isFinite(kickoff)&&kickoff>=now&&!['CANCELLED','POSTPONED','AWARDED'].includes(String(m.liveStatus||''));});return buildDailyLongshotPicks(eligible,comboRelaunch);},[upcoming,comboRelaunch]);
  const dailyParlays=useMemo(()=>{const now=Date.now(),today=localDayKey();const eligible=upcoming.filter(m=>{const kickoff=new Date((m.d||'')+'T'+(m.h||'00:00')+':00').getTime();return m.d===today&&Number.isFinite(kickoff)&&kickoff>=now&&!['CANCELLED','POSTPONED','AWARDED'].includes(String(m.liveStatus||''));});return [2,3,4].map(count=>({count,combo:buildDailyParlay(eligible,comboRelaunch[count]||0,count)})).filter((item):item is {count:number;combo:Combo}=>!!item.combo);},[upcoming,comboRelaunch]);
  const dailyMyBetCombo=useMemo(()=>{const now=Date.now(),today=(()=>{const d=new Date(now);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');})();const eligible=upcoming.filter(m=>{const kickoff=new Date((m.d||'')+'T'+(m.h||'00:00')+':00').getTime();return m.d===today&&Number.isFinite(kickoff)&&kickoff>=now&&hasFreshMarketOdds(m,12);});return buildMyBetCombo(eligible,Math.floor(now/300000)+(comboRelaunch[5]||0));},[upcoming,comboRelaunch]);
