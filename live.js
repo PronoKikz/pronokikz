@@ -44,6 +44,19 @@ function clockOf(event,comp){
   m.liveStatus=u.status;m.liveScore=sc;m.liveMinute=min;m.liveAdded=add;m.liveUpdatedAt=now;m.liveSource=u.source;
   if(u.status==='FINISHED'&&sc)m.r=sc;
  }
+ // Filet de sécurité : un match de football ne doit jamais rester en direct plusieurs heures après le coup d'envoi.
+ // Si les fournisseurs ne renvoient plus l'événement (ou un statut final), on clôture après 150 min
+ // en conservant le dernier score connu. Cela évite les faux lives persistants.
+ for(const m of matches){
+  if(!['IN_PLAY','PAUSED','SUSPENDED'].includes(m.liveStatus)||!m.kickoffAt)continue;
+  const kickoff=Date.parse(m.kickoffAt);
+  if(Number.isFinite(kickoff)&&Date.now()-kickoff>150*60000){
+   m.liveStatus='FINISHED';m.liveMinute=null;m.liveAdded=null;
+   if(m.liveScore)m.r=m.liveScore;
+   m.liveUpdatedAt=now;m.liveSource=(m.liveSource||'')+' + clôture sécurité';
+   changed++;
+  }
+ }
  if(changed){data.updatedAt=now;fs.writeFileSync('data.json',JSON.stringify(data));let js=fs.readFileSync('data.js','utf8');js=js.replace(/const M=[\s\S]*?;\s*$/,'const M='+JSON.stringify(matches)+';').replace(/const UPDATED=[^;]*;/,'const UPDATED='+JSON.stringify(now)+';');fs.writeFileSync('data.js',js);}
  console.log('Pronokikz Live v2: '+updates.size+' matchs reconnus, '+changed+' changements. Aucun chrono inventé.');
 })().catch(e=>{console.error(e);process.exit(1)});
