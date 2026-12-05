@@ -1,4 +1,4 @@
-// Pronokikz Live v2.1 — suivi strict : minute fournisseur uniquement, heartbeat des matchs en cours.
+// Pronokikz Live v2.2 — rafraîchissement immédiat demandé ; minute fournisseur uniquement, heartbeat des matchs en cours.
 const fs=require('fs');
 const KEY=process.env.FOOTBALL_DATA_API_KEY||process.env.FOOTBALL_DATA_KEY||'';
 const LEAGUES=[...new Set((process.env.LEAGUES||'FL1,PL,PD,SA,BL1,CL,PPL,ELC,FL2').split(',').map(x=>x.trim()).filter(x=>x&&x!=='DED'))];
