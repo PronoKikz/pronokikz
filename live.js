@@ -2,7 +2,7 @@
 const fs=require('fs');
 const KEY=process.env.FOOTBALL_DATA_API_KEY||process.env.FOOTBALL_DATA_KEY||'';
 const LEAGUES=[...new Set((process.env.LEAGUES||'FL1,PL,PD,SA,BL1,CL,PPL,ELC,FL2').split(',').map(x=>x.trim()).filter(x=>x&&x!=='DED'))];
-const ESPN=['eng.1','esp.1','ita.1','ger.1','fra.1','por.1','uefa.champions','uefa.europa','uefa.nations','uefa.wchampions'];
+const ESPN=['eng.1','esp.1','ita.1','ger.1','fra.1','fra.2','por.1','uefa.champions','uefa.europa','uefa.nations','uefa.wchampions'];
 const day=n=>new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Paris'}).format(new Date(Date.now()+n*864e5));
 const norm=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
 const teamKey=s=>{const n=norm(s);return ({'psg':'paris saint germain','paris sg':'paris saint germain','paris saint germain':'paris saint germain','roma':'as roma','as roma':'as roma','atleti':'atletico madrid','atletico':'atletico madrid','man united':'manchester united','man utd':'manchester united','shaktar':'shakhtar donetsk','shakhtar':'shakhtar donetsk','bayern':'bayern munich'})[n]||n;};
