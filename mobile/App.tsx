@@ -322,23 +322,31 @@ const buildDailyLongshotPicks = (matches: Match[], offsets: Record<number,number
 const buildFiveAdviceCombos = (matches: Match[], offsets: Record<number,number>) => {
  const candidates: ComboPick[] = [];
  matches.forEach(m => {
-  if(!hasFreshMarketOdds(m,12)) return;
-  const selectionRaw=normalizeSelection(m.fin),selection=selectionRaw==='2N'?'N2':selectionRaw;
+  // Les conseils restent disponibles lorsque le flux de cotes est momentanément absent.
+  // Une cote de modèle est alors explicitement signalée comme théorique, jamais présentée comme une cote bookmaker.
+  const fresh=hasFreshMarketOdds(m,24),selectionRaw=normalizeSelection(m.fin),selection=selectionRaw==='2N'?'N2':selectionRaw;
   const [p1,pN,p2]=effective1x2(m),quotes=[m.mkOdds?.h2h?.home,m.mkOdds?.h2h?.draw,m.mkOdds?.h2h?.away];
   const base={id:String(m.id),match:(m.home||'?')+' – '+(m.away||'?'),league:m.lg||'Compétition',kickoff:dateLabel(m.d,m.h),analysis:m.ia,reason:m.ex||'Sélection reprise du pronostic affiché dans l’onglet Match.'};
-  if(selection==='1'||selection==='2'){
-   const i=selection==='1'?0:2,q=quotes[i],probability=i===0?p1:p2;
-   if(q&&Number.isFinite(q.price)&&q.price>1&&probability>=0.48&&probability<=0.94)candidates.push({...base,market:selection==='1'?'Victoire domicile (1)':'Victoire extérieure (2)',probability,odds:q.price,bookmaker:q.bookmaker||'Marché 1N2',oddsAt:m.mkOddsAt});
-  }else if((selection==='1N'||selection==='N2')&&quotes.every(q=>q&&Number.isFinite(q.price)&&q.price>1)){
+  const add=(market:string,probability:number,quote?:{price:number;bookmaker:string})=>{
+   if(!Number.isFinite(probability)||probability<0.48||probability>0.94)return;
+   const usableQuote=fresh&&quote&&Number.isFinite(quote.price)&&quote.price>1.01?quote:undefined;
+   const odds=usableQuote?usableQuote.price:1/probability;
+   if(!Number.isFinite(odds)||odds<=1.01)return;
+   candidates.push({...base,market,probability,odds,bookmaker:usableQuote?(usableQuote.bookmaker||'Marché bookmaker'):'Cote théorique du modèle',oddsAt:usableQuote?m.mkOddsAt:undefined,estimated:!usableQuote});
+  };
+  if(selection==='1')add('Victoire domicile (1)',p1,quotes[0]);
+  else if(selection==='2')add('Victoire extérieure (2)',p2,quotes[2]);
+  else if((selection==='1N'||selection==='N2')&&quotes.every(q=>q&&Number.isFinite(q.price)&&q.price>1)){
    const implied=quotes.map(q=>1/q!.price),total=implied.reduce((a,b)=>a+b,0),selected=selection==='1N'?implied[0]+implied[1]:implied[1]+implied[2],probability=selection==='1N'?p1+pN:pN+p2;
-   if(total>0&&selected>0&&probability>=0.48&&probability<=0.94)candidates.push({...base,market:selection==='1N'?'Double chance 1N':'Double chance 2N',probability,odds:total/selected,bookmaker:'Cote estimée depuis le marché 1N2',oddsAt:m.mkOddsAt,estimated:true});
+   if(total>0&&selected>0){
+    const marketOdds=total/selected,usable=fresh&&Number.isFinite(marketOdds)&&marketOdds>1.01;
+    add(selection==='1N'?'Double chance 1N':'Double chance 2N',probability,usable?{price:marketOdds,bookmaker:'Cote estimée depuis le marché 1N2'}:undefined);
+   }
   }
-  // BTTS : ajout seulement si le modèle estime OUI ou NON à au moins 78 %, avec cotes bookmaker récentes.
-  if(m.btts!=null&&Number.isFinite(m.btts)&&m.mkOdds?.btts?.yes&&m.mkOdds?.btts?.no){
-   [{label:'Les 2 équipes marquent : OUI',probability:m.btts,quote:m.mkOdds.btts.yes},{label:'Les 2 équipes marquent : NON',probability:1-m.btts,quote:m.mkOdds.btts.no}].forEach(option=>{
-    if(option.probability<0.78||option.probability>0.96||!Number.isFinite(option.quote.price)||option.quote.price<=1.01)return;
-    candidates.push({...base,market:option.label,probability:option.probability,odds:option.quote.price,bookmaker:option.quote.bookmaker||'Marché BTTS',oddsAt:m.mkOddsAt});
-   });
+  // BTTS uniquement si la probabilité est très élevée ; cote réelle si récente, sinon théorique.
+  if(m.btts!=null&&Number.isFinite(m.btts)){
+   if(m.btts>=0.78&&m.btts<=0.96)add('Les 2 équipes marquent : OUI',m.btts,fresh?m.mkOdds?.btts?.yes:undefined);
+   if(1-m.btts>=0.78&&1-m.btts<=0.96)add('Les 2 équipes marquent : NON',1-m.btts,fresh?m.mkOdds?.btts?.no:undefined);
   }
  });
  if(candidates.length<2)return [];
@@ -356,7 +364,7 @@ const buildFiveAdviceCombos = (matches: Match[], offsets: Record<number,number>)
   const offset=Math.max(0,offsets[index]||0),shortlist=found.slice(0,Math.min(10,found.length)),chosen=shortlist[offset%shortlist.length];used.push(chosen);
   return {id:'advice-'+index+'-'+chosen.picks.map(p=>p.id+':'+p.market).join('|'),title:band.title,combo:chosen};
  }).filter((item):item is {id:string;title:string;combo:Combo}=>!!item);
- };
+};
  
  const buildDailyParlay = (matches: Match[], seed: number, count: number): Combo | null => {
  const candidates: ComboPick[]=[];
