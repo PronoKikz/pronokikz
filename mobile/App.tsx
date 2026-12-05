@@ -336,12 +336,14 @@ const buildFiveAdviceCombos = (matches: Match[], offsets: Record<number,number>)
   };
   if(selection==='1')add('Victoire domicile (1)',p1,quotes[0]);
   else if(selection==='2')add('Victoire extérieure (2)',p2,quotes[2]);
-  else if((selection==='1N'||selection==='N2')&&quotes.every(q=>q&&Number.isFinite(q.price)&&q.price>1)){
-   const implied=quotes.map(q=>1/q!.price),total=implied.reduce((a,b)=>a+b,0),selected=selection==='1N'?implied[0]+implied[1]:implied[1]+implied[2],probability=selection==='1N'?p1+pN:pN+p2;
-   if(total>0&&selected>0){
-    const marketOdds=total/selected,usable=fresh&&Number.isFinite(marketOdds)&&marketOdds>1.01;
-    add(selection==='1N'?'Double chance 1N':'Double chance 2N',probability,usable?{price:marketOdds,bookmaker:'Cote estimée depuis le marché 1N2'}:undefined);
+  else if(selection==='1N'||selection==='N2'){
+   const probability=selection==='1N'?p1+pN:pN+p2;
+   let marketQuote: {price:number;bookmaker:string}|undefined;
+   if(fresh&&quotes.every(q=>q&&Number.isFinite(q.price)&&q.price>1)){
+    const implied=quotes.map(q=>1/q!.price),total=implied.reduce((a,b)=>a+b,0),selected=selection==='1N'?implied[0]+implied[1]:implied[1]+implied[2];
+    if(total>0&&selected>0)marketQuote={price:total/selected,bookmaker:'Cote estimée depuis le marché 1N2'};
    }
+   add(selection==='1N'?'Double chance 1N':'Double chance 2N',probability,marketQuote);
   }
   // BTTS uniquement si la probabilité est très élevée ; cote réelle si récente, sinon théorique.
   if(m.btts!=null&&Number.isFinite(m.btts)){
