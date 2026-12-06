@@ -18,6 +18,7 @@ const EXPERTS=[
 {h:'galatasaray',a:'astonvilla',p:[0.35,0.27,0.38],fin:'N2',ex:'Réévaluation : Galatasaray reste fort à domicile, mais les absences offensives et la qualité de Villa rendent la double chance extérieure plus prudente.',bt:''},
 {h:'bodoglimt',a:'lask',p:[0.52,0.25,0.23],fin:'1',ex:'Réévaluation : avantage à Bodø/Glimt à domicile ; les previews convergent vers une victoire norvégienne, sans en faire un pari sans risque.',bt:''},
 {h:'como1907',a:'paeaek',p:[0.74,0.16,0.10],fin:'1',ex:'Réévaluation : Como est nettement supérieur dans cette phase de Ligue des champions ; AEK reste fragile à l’extérieur. Favori confirmé, sans probabilité extrême.',bt:''}
+{h:'staderennais',a:'brest',p:[0.294,0.271,0.436],fin:'N2',ex:'Réévaluation du 06/12/2026 : Brest est 6e avec 21 points et reste sur 4 victoires lors de ses 5 derniers matchs, contre une seule victoire pour Rennes. Rennes encaisse 2,1 buts par match et Brest 1. Le modèle Pronokikz estime Rennes 29,4 %, nul 27,1 %, Brest 43,6 %. Le marché favorise légèrement Rennes, donc le risque de nul reste à couvrir : Brest ou nul (N2), pas Rennes sec.',bt:''},
 ];
 // Combiné conseillé choisi à la main (facultatif). Si vide, l'appli choisit le plus sûr.
 // Exemple : const COMBO={legs:[{m:'PSG – Troyes',l:'PSG gagne',p:0.8}],note:'Mon avis'};
