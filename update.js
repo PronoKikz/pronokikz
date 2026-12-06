@@ -645,3 +645,5 @@ function applyExperts(m){const e=EXPL.find(x=>same(m.home,x.h)&&same(m.away,x.a)
 // Relance technique du calendrier et des scores du 01/12/2026.
 
 // Déclenchement manuel de la synchronisation des résultats du 03/12/2026.
+
+// Relance de la génération des pronostics après correction de la configuration experts du 06/12/2026.
