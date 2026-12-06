@@ -111,13 +111,39 @@ const { learnMarketWeight } = require('./market-calibration');
 const { buildHistoryEntry, isTemporallyVerified } = require('./history');
 // Avis d'experts : lus dans expert.js et appliqués AVANT le coup d'envoi seulement
 let EXPL=[],MANUAL_EXTRA=[];try{const cfg=require('vm').runInNewContext(fs.readFileSync('expert.js','utf8')+';({EXPERTS,EXTRA})')||{};EXPL=cfg.EXPERTS||[];MANUAL_EXTRA=cfg.EXTRA||[]}catch(e){console.log('expert.js illisible : '+e.message)}
-function applyExperts(m){const e=EXPL.find(x=>same(m.home,x.h)&&same(m.away,x.a));
+function applyExperts(m){
+ const e=EXPL.find(x=>same(m.home,x.h)&&same(m.away,x.a));
  let[p1,pN,p2]=m.b0||[m.p1,m.pN,m.p2];
- if(e&&Array.isArray(e.p)&&e.p.length===3&&e.p.every(Number.isFinite)&&e.p.every(v=>v>=0)){const total=e.p.reduce((a,b)=>a+b,0);if(total>0)[p1,pN,p2]=e.p.map(v=>v/total)}
- else if(e&&e.aj){const k=Math.max(-.2,Math.min(.2,e.aj*.1));p1=Math.max(.02,p1+k);p2=Math.max(.02,p2-k);const t=p1+pN+p2;p1/=t;pN/=t;p2/=t}
+ let expertAdjusted=false,expertMarketBlend=false;
+ if(e&&Array.isArray(e.p)&&e.p.length===3&&e.p.every(Number.isFinite)&&e.p.every(v=>v>=0)){
+  const total=e.p.reduce((a,b)=>a+b,0);
+  if(total>0){
+   const expert=e.p.map(v=>v/total);
+   const marketCandidate=Array.isArray(e.marketP)?e.marketP:(Array.isArray(m.mkp)?m.mkp:null);
+   if(marketCandidate&&marketCandidate.length===3&&marketCandidate.every(Number.isFinite)&&marketCandidate.every(v=>v>=0)){
+    const marketTotal=marketCandidate.reduce((a,b)=>a+b,0);
+    if(marketTotal>0){
+     const market=marketCandidate.map(v=>v/marketTotal);
+     // Quand un avis manuel contredit le marché, conserver 40 % de l'analyse
+     // experte et 60 % du consensus bookmaker, au lieu d'écraser le marché.
+     [p1,pN,p2]=expert.map((v,i)=>.40*v+.60*market[i]);
+     expertMarketBlend=true;
+    }else [p1,pN,p2]=expert;
+   }else [p1,pN,p2]=expert;
+   expertAdjusted=true;
+  }
+ }
+ else if(e&&e.aj){
+  const k=Math.max(-.2,Math.min(.2,e.aj*.1));
+  p1=Math.max(.02,p1+k);p2=Math.max(.02,p2-k);
+  const t=p1+pN+p2;p1/=t;pN/=t;p2/=t;
+ }
+ const total=p1+pN+p2;
+ if(total>0){p1/=total;pN/=total;p2/=total}
  const probs=[r3(p1),r3(pN),r3(p2)],rank=[['1',p1],['N',pN],['2',p2]].sort((a,b)=>b[1]-a[1]),d=[['1N',p1+pN],['N2',pN+p2],['12',p1+p2]].sort((a,b)=>b[1]-a[1])[0];
  const fin=e&&e.fin?e.fin:((rank[0][0]==='1'||rank[0][0]==='2')&&rank[0][1]>=.56&&rank[0][1]-rank[1][1]>=.12?rank[0][0]:rank[0][0]==='N'&&rank[0][1]>=.55?'N':d[0]);
- return{...m,b0:probs,p1:probs[0],pN:probs[1],p2:probs[2],fin,expertManual:!!(e&&e.fin),ex:(e&&e.ex)||'',bt:e&&e.bt?e.bt:m.bt,sv:1}}
+ return{...m,b0:probs,p1:probs[0],pN:probs[1],p2:probs[2],fin,expertManual:!!(e&&e.fin),expertAdjusted,expertMarketBlend,marketP:expertMarketBlend?(e.marketP||m.mkp):m.marketP,ex:(e&&e.ex)||'',bt:e&&e.bt?e.bt:m.bt,sv:1}
+}
 (async()=>{
  const today=day(new Date()),from=day(off(-3)),last=day(off(6)),now=new Date(),hourKey=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Paris',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit'}).format(now),parisWallNow=Date.parse(new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Paris',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit'}).format(now).replace(' ','T')+'Z'),S=now.getMonth()>=7?now.getFullYear():now.getFullYear()-1;
  const pj=fs.existsSync('data.json')?JSON.parse(fs.readFileSync('data.json')):{};
