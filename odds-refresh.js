@@ -63,10 +63,19 @@ for (const m of due) {
       const marketTotal=ev.p.reduce((a,x)=>a+x,0);
     if(!ev.p.every(Number.isFinite)||marketTotal<=0)continue;
     const market=ev.p.map(x=>x/marketTotal);
-    const probs=model.map((x,i)=>0.45*x/total+0.55*market[i]);
+    const probs=model.map((x,i)=>0.35*x/total+0.65*market[i]);
       const sum=probs.reduce((s,x)=>s+x,0),final=probs.map(x=>Math.round(x/sum*1000)/1000);
       m.mk=1; m.mkp=market.map(x=>Math.round(x*1000)/1000);
       m.b0=final; [m.p1,m.pN,m.p2]=final;
+      m.marketStatus='matched'; m.marketP=m.mkp;
+      // Recalculer aussi la sélection : les probabilités ne doivent jamais
+      // être actualisées en laissant un ancien fin incohérent.
+      if(!m.expertManual){
+        const ranked=[['1',m.p1],['N',m.pN],['2',m.p2]].sort((a,b)=>b[1]-a[1]);
+        const dc=[['1N',m.p1+m.pN],['N2',m.pN+m.p2],['12',m.p1+m.p2]].sort((a,b)=>b[1]-a[1])[0];
+        m.fin=((ranked[0][0]==='1'||ranked[0][0]==='2')&&ranked[0][1]>=.56&&ranked[0][1]-ranked[1][1]>=.12)
+          ?ranked[0][0]:(ranked[0][0]==='N'&&ranked[0][1]>=.55?'N':dc[0]);
+      }
     }
     if(ev.o!=null&&base.o25!=null)m.o25=Math.round((0.5*base.o25+0.5*ev.o)*1000)/1000;
   }
