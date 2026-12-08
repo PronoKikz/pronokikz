@@ -119,7 +119,7 @@ function applyExperts(m){
   const total=e.p.reduce((a,b)=>a+b,0);
   if(total>0){
    const expert=e.p.map(v=>v/total);
-   const marketCandidate=Array.isArray(e.marketP)?e.marketP:(Array.isArray(m.mkp)?m.mkp:null);
+   const marketCandidate=Array.isArray(e.marketP)?e.marketP:null;
    if(marketCandidate&&marketCandidate.length===3&&marketCandidate.every(Number.isFinite)&&marketCandidate.every(v=>v>=0)){
     const marketTotal=marketCandidate.reduce((a,b)=>a+b,0);
     if(marketTotal>0){
