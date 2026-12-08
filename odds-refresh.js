@@ -70,7 +70,7 @@ for (const m of due) {
       m.marketStatus='matched'; m.marketP=m.mkp;
       // Recalculer aussi la sélection : les probabilités ne doivent jamais
       // être actualisées en laissant un ancien fin incohérent.
-      if(!m.expertManual){
+      if(!m.expertManual || m.expertMarketBlend){
         const ranked=[['1',m.p1],['N',m.pN],['2',m.p2]].sort((a,b)=>b[1]-a[1]);
         const dc=[['1N',m.p1+m.pN],['N2',m.pN+m.p2],['12',m.p1+m.p2]].sort((a,b)=>b[1]-a[1])[0];
         m.fin=((ranked[0][0]==='1'||ranked[0][0]==='2')&&ranked[0][1]>=.56&&ranked[0][1]-ranked[1][1]>=.12)
