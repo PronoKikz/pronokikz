@@ -31,7 +31,7 @@ const EXPERTS=[
 {h:"napoli",a:"clubbrugge",p:[0.555,0.215,0.23],fin:"1N",ex:"Contrôle marché du 08/12/2026 : avantage Napoli confirmé ; le modèle initial donnait trop de poids à Club Brugge.",bt:''},
 {h:"roma",a:"sporting",p:[0.656,0.194,0.149],fin:"1",ex:"Contrôle marché du 08/12/2026 : AS Roma est clairement favorite à domicile. Le modèle initial inversait le favori ; correction prioritaire.",bt:''},
 {h:"barca",a:"mancity",p:[0.49,0.212,0.298],fin:"1N",ex:"Contrôle marché du 08/12/2026 : Barcelone est favori à domicile, avec un avantage modéré. Probabilités alignées sur le consensus.",bt:''},
-{h:"paeaek",a:"galatasaray",p:[0.375,0.25,0.375],fin:"12",ex:"Contrôle marché du 08/12/2026 : rencontre équilibrée entre AEK et Galatasaray. Le modèle initial surévaluait nettement Galatasaray ; correction vers un match ouvert.",bt:''}
+{h:"paeaek",a:"galatasaray",p:[0.375,0.25,0.375],fin:"12",ex:"Contrôle marché du 08/12/2026 : rencontre équilibrée entre AEK et Galatasaray. Le modèle initial surévaluait nettement Galatasaray ; correction vers un match ouvert.",bt:''},
 
 {h:"lask",a:"fenerbahce",p:[0.331,0.254,0.414],marketP:[0.331,0.254,0.414],fin:"N2",ex:"Contrôle renforcé du 08/12/2026 : le modèle initial plaçait LASK favori alors que le consensus de nombreux bookmakers donne Fenerbahçe devant. Correction du favori vers Fenerbahçe ; N2 reste prudent.",bt:""},
 {h:"lens",a:"bodo glimt",p:[0.420,0.242,0.338],marketP:[0.420,0.242,0.338],fin:"1N",ex:"Contrôle renforcé du 08/12/2026 : le modèle initial surévaluait fortement Bodø/Glimt. Les cotes comparées placent Lens devant à domicile ; correction du favori vers Lens, avec couverture du nul.",bt:""},
