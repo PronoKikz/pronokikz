@@ -38,6 +38,8 @@ const EXPERTS=[
 {h:"arsenal",a:"real madrid",p:[0.355,0.247,0.398],marketP:[0.438,0.235,0.327],fin:"1N",ex:"Contrôle renforcé du 08/12/2026 : le marché place Arsenal devant, contrairement au modèle initial qui favorisait légèrement le Real. Rééquilibrage vers Arsenal sans en faire un favori écrasant.",bt:""},
 {h:"dortmund",a:"inter",p:[0.353,0.274,0.374],marketP:[0.383,0.259,0.359],fin:"1N",ex:"Contrôle renforcé du 08/12/2026 : match très équilibré. Le consensus donne un léger avantage à Dortmund, alors que le modèle initial penchait légèrement vers l'Inter. Rééquilibrage modéré, nul couvert.",bt:""},
 {h:"liverpool",a:"porto",p:[0.533,0.228,0.239],marketP:[0.632,0.211,0.158],fin:"1N",ex:"Contrôle renforcé du 08/12/2026 : Liverpool est nettement favori à domicile selon le consensus des bookmakers. Le modèle initial sous-estimait cet avantage ; rééquilibrage en faveur de Liverpool, avec couverture du nul.",bt:""},
+,
+{h:"realbetis",a:"como",p:[0.354,0.248,0.398],marketP:[0.354,0.248,0.398],fin:"12",ex:"Contrôle du 09/12/2026 : les cotes sans marge donnent environ 35,4 % Betis, 24,8 % nul et 39,8 % Como. Como est légèrement devant, mais pas à 50 %. Forme récente favorable aux deux équipes ; match serré, double chance 12 plutôt qu'une victoire sèche.",bt:""}
 ];
 // Combiné conseillé choisi à la main (facultatif). Si vide, l'appli choisit le plus sûr.
 // Exemple : const COMBO={legs:[{m:'PSG – Troyes',l:'PSG gagne',p:0.8}],note:'Mon avis'};
@@ -188,6 +190,4 @@ const EXTRA=[
 "bt": "",
 "ex": ""
 }
-,
-{h:"real betis",a:"como 1907",p:[0.38,0.25,0.37],marketP:[0.36,0.25,0.39],fin:"12",ex:"Contrôle du 09/12/2026 : le modèle brut surévaluait Como (près de 50 %). Les marchés consultés donnent un match très équilibré, autour de 34-38 % Betis et 37-42 % Como. Probabilités rapprochées du consensus ; aucune équipe ne mérite un statut de grand favori.",bt:""}
 ];
