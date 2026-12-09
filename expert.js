@@ -188,4 +188,6 @@ const EXTRA=[
 "bt": "",
 "ex": ""
 }
+,
+{h:"real betis",a:"como 1907",p:[0.38,0.25,0.37],marketP:[0.36,0.25,0.39],fin:"12",ex:"Contrôle du 09/12/2026 : le modèle brut surévaluait Como (près de 50 %). Les marchés consultés donnent un match très équilibré, autour de 34-38 % Betis et 37-42 % Como. Probabilités rapprochées du consensus ; aucune équipe ne mérite un statut de grand favori.",bt:""}
 ];
