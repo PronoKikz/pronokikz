@@ -5,6 +5,7 @@ on:
     branches:
       - main
     paths:
+      - "mobile/app.json"
       - "mobile/App.tsx"
       - "mobile/**/*.tsx"
       - "mobile/**/*.ts"
