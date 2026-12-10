@@ -492,36 +492,68 @@ const checkForAppUpdate=async()=>{
  const saveAdvice=(groupId:string,tier:AdviceTier,combo:Combo|null,source:'auto'|'relance')=>{if(!combo||!combo.picks.length)return;const day=localDayKey();const signature=(picks:ComboPick[])=>JSON.stringify(picks.map(p=>({id:String(p.id),market:p.market,odds:p.odds,probability:p.probability})));const currentSignature=signature(combo.picks);const existingIndex=historyRef.current.findIndex(item=>item.groupId===groupId&&item.day===day&&item.tier===tier);const existing=existingIndex>=0?historyRef.current[existingIndex]:undefined;if(existing&&signature(existing.picks)===currentSignature)return;const createdAt=new Date().toISOString(),titles:Record<AdviceTier,string>={safe:'PRONO 1 · CONFIANCE ÉLEVÉE',medium:'PRONO 2 · BON POTENTIEL',high:'PRONO 3 · SÉLECTION DU JOUR',instinct:'PRONO 4',fun:'PRONO 5',value:'PRONO 6 · ALTERNATIVE'};const entry:SavedAdvice={id:createdAt+'-'+tier+'-'+groupId+'-'+(historyRef.current.length+1),createdAt,day,groupId,tier,title:titles[tier],odds:combo.odds,probability:combo.probability,picks:combo.picks.map(p=>({...p})),source};const next=historyRef.current.filter(item=>!(item.groupId===groupId&&item.day===day&&item.tier===tier));next.unshift(entry);next.sort((a,b)=>b.createdAt.localeCompare(a.createdAt));historyRef.current=next;setSavedAdvice(next);historyWriteRef.current=historyWriteRef.current.then(()=>FileSystem.writeAsStringAsync(historyFile,JSON.stringify(next))).catch(()=>{});};
  const [comboRelaunch,setComboRelaunch]=useState<Record<number,number>>({}); const [loading,setLoading]=useState(true),[refreshing,setRefreshing]=useState(false),[error,setError]=useState(''),[updatedAt,setUpdatedAt]=useState<string|null>(null),[apiOnline,setApiOnline]=useState(false),[clockNow,setClockNow]=useState(Date.now());
   const load=useCallback(async()=>{
-    try {
+    const cacheFile=(FileSystem.cacheDirectory||FileSystem.documentDirectory||'')+'pronokikz-data-cache.json';
+    const applyData=(parsed:any,online:boolean)=>{
+      const list=Array.isArray(parsed.matches)?parsed.matches.filter((m:any)=>String(m.lg||'').toLowerCase()!=='eredivisie'):[];setMatches(deduplicateMatches(list.map((m:Match)=>normalizePrediction(m))));setUpdatedAt(parsed.updatedAt||null);const history=Array.isArray(data.hist)?data.hist:[];const validHistory=history.filter((e:any)=>Array.isArray(e.p)&&e.p.length===3&&e.p.every((v:number)=>Number.isFinite(v)&&v>=0&&v<=1)&&Math.abs(e.p.reduce((a:number,b:number)=>a+b,0)-1)<=.005&&Array.isArray(e.r)&&e.r.length===2&&e.r.every((v:number)=>Number.isInteger(v)&&v>=0));let histCorrect=0,brier=0,logLoss=0;validHistory.forEach((e:any)=>{const outcome=e.r[0]>e.r[1]?0:e.r[0]===e.r[1]?1:2,best=e.p.indexOf(Math.max(...e.p));if(best===outcome)histCorrect++;brier+=e.p.reduce((sum:number,p:number,i:number)=>sum+(p-(i===outcome?1:0))**2,0);logLoss-=Math.log(Math.max(1e-15,e.p[outcome]));});setProbabilityStats({matches:validHistory.length,accuracy:validHistory.length?Math.round(histCorrect/validHistory.length*1000)/10:null,brier:validHistory.length?Math.round(brier/validHistory.length*10000)/10000:null,logLoss:validHistory.length?Math.round(logLoss/validHistory.length*10000)/10000:null});const paired=history.filter((e:any)=>Array.isArray(e.modelP)&&e.modelP.length===3&&e.modelP.every((v:number)=>Number.isFinite(v)&&v>=0&&v<=1)&&Math.abs(e.modelP.reduce((x:number,y:number)=>x+y,0)-1)<=.005&&Array.isArray(e.marketP)&&e.marketP.length===3&&e.marketP.every((v:number)=>Number.isFinite(v)&&v>=0&&v<=1)&&Math.abs(e.marketP.reduce((x:number,y:number)=>x+y,0)-1)<=.005&&Array.isArray(e.r)&&e.r.length===2&&e.r.every((v:number)=>Number.isInteger(v)&&v>=0));const score=(key:string)=>{let correct=0,bs=0,ll=0;paired.forEach((e:any)=>{const p=e[key],outcome=e.r[0]>e.r[1]?0:e.r[0]===e.r[1]?1:2;if(p.indexOf(Math.max(...p))===outcome)correct++;bs+=p.reduce((sum:number,v:number,i:number)=>sum+(v-(i===outcome?1:0))**2,0);ll-=Math.log(Math.max(1e-15,p[outcome]));});return{accuracy:paired.length?Math.round(correct/paired.length*1000)/10:null,brier:paired.length?Math.round(bs/paired.length*10000)/10000:null,logLoss:paired.length?Math.round(ll/paired.length*10000)/10000:null};};const modelScore=score('modelP'),marketScore=score('marketP');setComparisonStats({matches:paired.length,modelAccuracy:modelScore.accuracy,modelBrier:modelScore.brier,modelLogLoss:modelScore.logLoss,marketAccuracy:marketScore.accuracy,marketBrier:marketScore.brier,marketLogLoss:marketScore.logLoss});const finished=list.filter((m:Match)=>Array.isArray(m.r)&&m.r.length===2);const upcoming=list.filter((m:Match)=>!Array.isArray(m.r)||m.r.length!==2);let correct=0,evaluated=0;for(const m of finished){const hit=predictionCorrect(m);if(hit===null)continue;evaluated++;if(hit)correct++;}setStats({total:list.length,upcoming:upcoming.length,finished:finished.length,evaluated,correct,accuracy:evaluated?Math.round(correct/evaluated*100):null});setApiOnline(online);
+    };
+    let cached:any=null;
+    try{
+      const info=await FileSystem.getInfoAsync(cacheFile);
+      if(info.exists){
+        const local=JSON.parse(await FileSystem.readAsStringAsync(cacheFile));
+        if(local&&Array.isArray(local.matches)){
+          cached=local;
+          applyData(local,false);
+          setLoading(false);
+        }
+      }
+    }catch(cacheError){/* Cache absent ou corrompu : le chargement réseau continue. */}
+    try{
       setError('');
       let data:any=null;
       let lastError:any=null;
       const cacheBust=Date.now();
-      // GitHub Raw peut rester bloqué sur certains réseaux Android : essayer le CDN puis Raw avec délai maximal.
+      // Plusieurs miroirs, avec un délai borné couvrant aussi la lecture JSON.
       const sources=[
+        DATA_URL+'?t='+cacheBust,
         'https://cdn.jsdelivr.net/gh/PronoKikz/pronokikz@main/data.json?t='+cacheBust,
-        DATA_URL+'?t='+cacheBust
+        'https://pronokikz.github.io/pronokikz/data.json?t='+cacheBust
       ];
       for(const url of sources){
         let timeout:any=null;
         try{
-          // Certains Android gèrent mal AbortController avec fetch natif : timeout sans signal d'annulation.
-          const response:any=await Promise.race([
-            fetch(url,{headers:{'Cache-Control':'no-cache','Pragma':'no-cache'}}),
-            new Promise((_,reject)=>{timeout=setTimeout(()=>reject(new Error('Délai de connexion dépassé.')),20000);})
+          const payload=await Promise.race([
+            (async()=>{
+              const response:any=await fetch(url,{headers:{'Cache-Control':'no-cache','Pragma':'no-cache'}});
+              if(!response.ok)throw new Error('Données indisponibles ('+response.status+').');
+              const parsed=await response.json();
+              if(!parsed||!Array.isArray(parsed.matches))throw new Error('Format des données Pronokikz invalide.');
+              return parsed;
+            })(),
+            new Promise((_,reject)=>{timeout=setTimeout(()=>reject(new Error('Délai de connexion dépassé.')),10000);})
           ]);
-          if(!response.ok)throw new Error('Données indisponibles ('+response.status+').');
-          const parsed=await response.json();
-          if(!parsed||!Array.isArray(parsed.matches))throw new Error('Format des données Pronokikz invalide.');
-          data=parsed;
+          data=payload;
           break;
         }catch(fetchError:any){lastError=fetchError;}
         finally{if(timeout)clearTimeout(timeout);}
       }
-      if(!data)throw lastError||new Error('Impossible de joindre les données Pronokikz.');
-      const list=Array.isArray(data.matches)?data.matches.filter((m:any)=>String(m.lg||'').toLowerCase()!=='eredivisie'):[];setMatches(deduplicateMatches(list.map((m:Match)=>normalizePrediction(m))));setUpdatedAt(data.updatedAt||null);const history=Array.isArray(data.hist)?data.hist:[];const validHistory=history.filter((e:any)=>Array.isArray(e.p)&&e.p.length===3&&e.p.every((v:number)=>Number.isFinite(v)&&v>=0&&v<=1)&&Math.abs(e.p.reduce((a:number,b:number)=>a+b,0)-1)<=.005&&Array.isArray(e.r)&&e.r.length===2&&e.r.every((v:number)=>Number.isInteger(v)&&v>=0));let histCorrect=0,brier=0,logLoss=0;validHistory.forEach((e:any)=>{const outcome=e.r[0]>e.r[1]?0:e.r[0]===e.r[1]?1:2,best=e.p.indexOf(Math.max(...e.p));if(best===outcome)histCorrect++;brier+=e.p.reduce((sum:number,p:number,i:number)=>sum+(p-(i===outcome?1:0))**2,0);logLoss-=Math.log(Math.max(1e-15,e.p[outcome]));});setProbabilityStats({matches:validHistory.length,accuracy:validHistory.length?Math.round(histCorrect/validHistory.length*1000)/10:null,brier:validHistory.length?Math.round(brier/validHistory.length*10000)/10000:null,logLoss:validHistory.length?Math.round(logLoss/validHistory.length*10000)/10000:null});const paired=history.filter((e:any)=>Array.isArray(e.modelP)&&e.modelP.length===3&&e.modelP.every((v:number)=>Number.isFinite(v)&&v>=0&&v<=1)&&Math.abs(e.modelP.reduce((x:number,y:number)=>x+y,0)-1)<=.005&&Array.isArray(e.marketP)&&e.marketP.length===3&&e.marketP.every((v:number)=>Number.isFinite(v)&&v>=0&&v<=1)&&Math.abs(e.marketP.reduce((x:number,y:number)=>x+y,0)-1)<=.005&&Array.isArray(e.r)&&e.r.length===2&&e.r.every((v:number)=>Number.isInteger(v)&&v>=0));const score=(key:string)=>{let correct=0,bs=0,ll=0;paired.forEach((e:any)=>{const p=e[key],outcome=e.r[0]>e.r[1]?0:e.r[0]===e.r[1]?1:2;if(p.indexOf(Math.max(...p))===outcome)correct++;bs+=p.reduce((sum:number,v:number,i:number)=>sum+(v-(i===outcome?1:0))**2,0);ll-=Math.log(Math.max(1e-15,p[outcome]));});return{accuracy:paired.length?Math.round(correct/paired.length*1000)/10:null,brier:paired.length?Math.round(bs/paired.length*10000)/10000:null,logLoss:paired.length?Math.round(ll/paired.length*10000)/10000:null};};const modelScore=score('modelP'),marketScore=score('marketP');setComparisonStats({matches:paired.length,modelAccuracy:modelScore.accuracy,modelBrier:modelScore.brier,modelLogLoss:modelScore.logLoss,marketAccuracy:marketScore.accuracy,marketBrier:marketScore.brier,marketLogLoss:marketScore.logLoss});const finished=list.filter((m:Match)=>Array.isArray(m.r)&&m.r.length===2);const upcoming=list.filter((m:Match)=>!Array.isArray(m.r)||m.r.length!==2);let correct=0,evaluated=0;for(const m of finished){const hit=predictionCorrect(m);if(hit===null)continue;evaluated++;if(hit)correct++;}setStats({total:list.length,upcoming:upcoming.length,finished:finished.length,evaluated,correct,accuracy:evaluated?Math.round(correct/evaluated*100):null});setApiOnline(true);
-    }catch(e:any){setApiOnline(false);setError(e?.message||'Impossible de charger les données Pronokikz.');}
-    finally{setLoading(false);setRefreshing(false);}
+      if(!data){
+        if(cached){
+          setApiOnline(false);
+          setError('');
+          return;
+        }
+        throw lastError||new Error('Impossible de joindre les données Pronokikz.');
+      }
+      applyData(data,true);
+      FileSystem.writeAsStringAsync(cacheFile,JSON.stringify(data)).catch(()=>{});
+    }catch(e:any){
+      setApiOnline(false);
+      if(!cached)setError(e?.message||'Impossible de charger les données Pronokikz.');
+    }finally{
+      setLoading(false);
+      setRefreshing(false);
+    }
   },[]);
  useEffect(()=>{load();},[load]);
   // Recheck OTA when the app returns to the foreground.
