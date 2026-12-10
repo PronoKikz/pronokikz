@@ -37,5 +37,7 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Publish update to installed Pronokikz apps
-        run: eas update --channel preview --message "GitHub update ${GITHUB_SHA}" --environment preview --non-interactive
+      - name: Publish update to preview channel
+        run: eas update --channel preview --message "GitHub update ${GITHUB_SHA} (preview)" --environment preview
+      - name: Publish update to production channel
+        run: eas update --channel production --message "GitHub update ${GITHUB_SHA} (production)" --environment production
