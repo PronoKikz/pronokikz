@@ -30,9 +30,11 @@ const teamAliases={
 const nz=s=>{const v=String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]/g,'');return teamAliases[v]||v};
 const same=(a,b)=>{a=nz(a);b=nz(b);return !!a&&!!b&&(a.includes(b)||b.includes(a))};
 function findOddsMatch(events,home,away){
- const direct=events.find(e=>same(e.h,home)&&same(e.a,away));
+ // Les réponses API peuvent contenir une entrée vide : l'ignorer plutôt que faire échouer toute la génération.
+ const valid=Array.isArray(events)?events.filter(e=>e&&typeof e==='object'):[];
+ const direct=valid.find(e=>same(e.h,home)&&same(e.a,away));
  if(direct)return direct;
- const reverse=events.find(e=>same(e.h,away)&&same(e.a,home));
+ const reverse=valid.find(e=>same(e.h,away)&&same(e.a,home));
  if(!reverse)return null;
  return {...reverse,h:home,a:away,p:Array.isArray(reverse.p)?[reverse.p[2],reverse.p[1],reverse.p[0]]:reverse.p,
   quotes:reverse.quotes?{h2h:reverse.quotes.h2h?{home:reverse.quotes.h2h.away,draw:reverse.quotes.h2h.draw,away:reverse.quotes.h2h.home}:reverse.quotes.h2h,totals:reverse.quotes.totals}:reverse.quotes};
@@ -112,7 +114,7 @@ const { buildHistoryEntry, isTemporallyVerified } = require('./history');
 // Avis d'experts : lus dans expert.js et appliqués AVANT le coup d'envoi seulement
 let EXPL=[],MANUAL_EXTRA=[];try{const cfg=require('vm').runInNewContext(fs.readFileSync('expert.js','utf8')+';({EXPERTS,EXTRA})')||{};EXPL=cfg.EXPERTS||[];MANUAL_EXTRA=cfg.EXTRA||[]}catch(e){console.log('expert.js illisible : '+e.message)}
 function applyExperts(m){
- const e=EXPL.find(x=>same(m.home,x.h)&&same(m.away,x.a));
+ const e=EXPL.find(x=>x&&typeof x==='object'&&same(m.home,x.h)&&same(m.away,x.a));
  let[p1,pN,p2]=m.b0||[m.p1,m.pN,m.p2];
  let expertAdjusted=false,expertMarketBlend=false;
  if(e&&Array.isArray(e.p)&&e.p.length===3&&e.p.every(Number.isFinite)&&e.p.every(v=>v>=0)){
@@ -664,7 +666,7 @@ function applyExperts(m){
  const fr=new Intl.DateTimeFormat('fr-FR',{...tz,weekday:'long',day:'numeric',month:'long',year:'numeric'}).format(new Date());
  fs.writeFileSync('data.js',`const DATE=${JSON.stringify(fr)};\nconst TODAY=${JSON.stringify(today)};\nconst UPDATED=${JSON.stringify(new Date().toISOString())};\nconst STAT=${JSON.stringify(aggregate(H2))};\nconst LEARN=${JSON.stringify(learn)};\nconst M=${JSON.stringify(all)};\n`);
  const nb={};all.forEach(m=>nb[m.d]=(nb[m.d]||0)+1);console.log(all.length+' matchs',JSON.stringify(nb),'| calibration T='+TT.T+' nuls×'+TT.dr+' (n='+TT.n+')'+' | poids marché='+MARKET_WEIGHT,'| historique',H2.length,OD?'| cotes marché activées':'| sans cotes marché');
-})().catch(e=>{console.error(e.message);process.exit(1)});
+})().catch(e=>{console.error(e&&e.stack?e.stack:e);process.exit(1)});
 
 // Déclenchement de la synchronisation des résultats terminés du 24/11/2026.
 
