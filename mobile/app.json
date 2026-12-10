@@ -18,9 +18,7 @@
       }
     },
     "owner": "haapzz",
-    "runtimeVersion": {
-      "policy": "appVersion"
-    },
+    "runtimeVersion": "1.0.1",
     "updates": {
       "url": "https://u.expo.dev/e73e2f6d-a530-4a82-a557-2ad7674a38fd"
     },
