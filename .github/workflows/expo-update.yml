@@ -42,3 +42,9 @@ jobs:
         run: eas update --channel preview --message "GitHub update ${GITHUB_SHA} (preview)" --environment preview
       - name: Publish update to production channel
         run: eas update --channel production --message "GitHub update ${GITHUB_SHA} (production)" --environment production
+
+      # Older installs were built with appVersion runtime 1.0.0.
+      - name: Publish compatibility update for runtime 1.0.0 (preview)
+        run: eas update --channel preview --runtime-version 1.0.0 --message "Compatibility update runtime 1.0.0 ${GITHUB_SHA}" --environment preview
+      - name: Publish compatibility update for runtime 1.0.0 (production)
+        run: eas update --channel production --runtime-version 1.0.0 --message "Compatibility update runtime 1.0.0 ${GITHUB_SHA}" --environment production
