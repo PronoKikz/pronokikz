@@ -428,6 +428,8 @@ export default function App() {
  const [themeLoaded,setThemeLoaded]=useState(false);
  const [updateChecking,setUpdateChecking]=useState(false);
  const [updateMessage,setUpdateMessage]=useState('');
+ const updateRequestRef=useRef(false);
+ const updateLastCheckRef=useRef(0);
  const themeFile=(FileSystem.documentDirectory||'')+'pronokikz-theme.json';
  useEffect(()=>{
   let active=true;
@@ -448,7 +450,8 @@ export default function App() {
  const s=useMemo(()=>createStyles(palette),[palette]);
  // Déclenche une nouvelle publication OTA sur le canal preview.
 const checkForAppUpdate=async()=>{
-  if(updateChecking)return;
+  if(updateRequestRef.current)return;
+  updateRequestRef.current=true;
   if(!Updates.isEnabled){setUpdateMessage("Les mises à jour à distance ne sont pas activées pour cette installation.");return;}
   setUpdateChecking(true);
   setUpdateMessage("Recherche d’une mise à jour…");
@@ -461,8 +464,20 @@ const checkForAppUpdate=async()=>{
    setUpdateMessage("Aucune nouvelle version à installer.");
   }catch(e:any){
    setUpdateMessage(e?.message||"Impossible de vérifier les mises à jour. Réessaie plus tard.");
-  }finally{setUpdateChecking(false);}
+  }finally{setUpdateChecking(false);updateRequestRef.current=false;}
  };
+ // Vérification OTA au démarrage puis à chaque retour au premier plan (avec anti-boucle).
+ useEffect(()=>{
+  const checkIfDue=()=>{
+   const now=Date.now();
+   if(now-updateLastCheckRef.current<2*60*1000)return;
+   updateLastCheckRef.current=now;
+   checkForAppUpdate();
+  };
+  checkIfDue();
+  const subscription=AppState.addEventListener('change',state=>{if(state==='active')checkIfDue();});
+  return()=>subscription.remove();
+ },[]);
  const changeTheme=(next:ThemeName)=>{
   setThemeName(next);
   FileSystem.writeAsStringAsync(themeFile,JSON.stringify({theme:next})).catch(()=>{});
