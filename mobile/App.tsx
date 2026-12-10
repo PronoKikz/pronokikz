@@ -506,6 +506,7 @@ const checkForAppUpdate=async()=>{
     finally{setLoading(false);setRefreshing(false);}
   },[]);
  useEffect(()=>{load();},[load]);
+  // Recheck OTA when the app returns to the foreground.
  useEffect(()=>{const isMatchesView=tab==='Matchs';const isLiveView=isMatchesView&&matchStatusFilter==='En direct';const isAdviceView=tab==='Mon conseil';const isDailyView=tab==='Matchs du jour';const refresh=isLiveView?setInterval(()=>load(),15000):(isMatchesView||isAdviceView||isDailyView)?setInterval(()=>load(),5*60*1000):null;const clock=setInterval(()=>setClockNow(Date.now()),60000);if(isMatchesView||isAdviceView||isDailyView)load();const appState=AppState.addEventListener('change',state=>{if(state==='active')load();});return()=>{if(refresh)clearInterval(refresh);clearInterval(clock);appState.remove();};},[load,tab,matchStatusFilter]);
  const isCurrentlyLive=(m:Match)=>{const status=String(m.liveStatus||'');if(!['IN_PLAY','PAUSED','SUSPENDED'].includes(status)||Array.isArray(m.r)&&m.r.length===2)return false;const kickoff=m.d&&m.h?new Date(m.d+'T'+m.h+':00').getTime():NaN;/* Clôture visuelle stricte : aucun match ne reste affiché en direct au-delà de 150 minutes après le coup d'envoi, même si le fournisseur renvoie encore IN_PLAY. */if(Number.isFinite(kickoff)&&clockNow-kickoff>150*60*1000)return false;return true;};
  const liveMatches=useMemo(()=>deduplicateMatches(matches).filter(isCurrentlyLive).sort((a,b)=>(a.d||'').concat(a.h||'').localeCompare((b.d||'').concat(b.h||''))),[matches,clockNow]);
