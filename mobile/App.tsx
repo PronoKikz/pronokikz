@@ -683,3 +683,5 @@ const createStyles=(theme:ThemePalette)=>StyleSheet.create({
 // Trigger OTA publication for the compatible 1.0.1 runtime.
 
 // Publish compatibility OTA for legacy runtime 1.0.0.
+
+// Trigger explicit legacy-runtime OTA publication.
