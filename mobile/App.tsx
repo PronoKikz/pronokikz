@@ -361,7 +361,7 @@ const buildFiveAdviceCombos = (matches: Match[], offsets: Record<number,number>)
   }
  });
  if(candidates.length<2)return [];
- const pool=candidates.sort((a,b)=>b.probability-a.probability).slice(0,40);
+ const pool=candidates.sort((a,b)=>b.probability-a.probability).slice(0,20);
  const bands=[{title:'SAFE',min:2,max:2.8},{title:'OBJECTIF',min:2.8,max:3.8},{title:'INTERMÉDIAIRE',min:3.8,max:4.8},{title:'GROSSE COTE',min:4.8,max:6},{title:'FUN',min:6,max:9},{title:'ALTERNATIVE',min:2.2,max:2.8}],used:Combo[]=[];
  return bands.map((band,index)=>{
   const found:Combo[]=[];
