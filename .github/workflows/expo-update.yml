@@ -43,8 +43,14 @@ jobs:
       - name: Publish update to production channel
         run: eas update --channel production --message "GitHub update ${GITHUB_SHA} (production)" --environment production
 
-      # Older installs were built with appVersion runtime 1.0.0.
-      - name: Publish compatibility update for runtime 1.0.0 (preview)
-        run: eas update --channel preview --runtime-version 1.0.0 --message "Compatibility update runtime 1.0.0 ${GITHUB_SHA}" --environment preview
-      - name: Publish compatibility update for runtime 1.0.0 (production)
-        run: eas update --channel production --runtime-version 1.0.0 --message "Compatibility update runtime 1.0.0 ${GITHUB_SHA}" --environment production
+      - name: Publish compatibility updates for legacy runtimes
+        shell: bash
+        run: |
+          cp app.json /tmp/pronokikz-app.json
+          restore_config() { cp /tmp/pronokikz-app.json app.json; }
+          trap restore_config EXIT
+          for runtime in 1.0.0 1.0.1; do
+            RUNTIME_VERSION="$runtime" node -e "const fs=require('fs');const p=JSON.parse(fs.readFileSync('app.json','utf8'));p.expo.runtimeVersion=process.env.RUNTIME_VERSION;fs.writeFileSync('app.json',JSON.stringify(p,null,2)+'\\n');"
+            eas update --channel preview --message "Compatibility update runtime ${runtime} ${GITHUB_SHA} (preview)" --environment preview
+            eas update --channel production --message "Compatibility update runtime ${runtime} ${GITHUB_SHA} (production)" --environment production
+          done
