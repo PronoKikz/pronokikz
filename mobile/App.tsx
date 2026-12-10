@@ -503,17 +503,20 @@ const checkForAppUpdate=async()=>{
         DATA_URL+'?t='+cacheBust
       ];
       for(const url of sources){
-        const controller=new AbortController();
-        const timeout=setTimeout(()=>controller.abort(),8000);
+        let timeout:any=null;
         try{
-          const response=await fetch(url,{signal:controller.signal,headers:{'Cache-Control':'no-cache'}});
+          // Certains Android gèrent mal AbortController avec fetch natif : timeout sans signal d'annulation.
+          const response:any=await Promise.race([
+            fetch(url,{headers:{'Cache-Control':'no-cache','Pragma':'no-cache'}}),
+            new Promise((_,reject)=>{timeout=setTimeout(()=>reject(new Error('Délai de connexion dépassé.')),20000);})
+          ]);
           if(!response.ok)throw new Error('Données indisponibles ('+response.status+').');
           const parsed=await response.json();
           if(!parsed||!Array.isArray(parsed.matches))throw new Error('Format des données Pronokikz invalide.');
           data=parsed;
           break;
         }catch(fetchError:any){lastError=fetchError;}
-        finally{clearTimeout(timeout);}
+        finally{if(timeout)clearTimeout(timeout);}
       }
       if(!data)throw lastError||new Error('Impossible de joindre les données Pronokikz.');
       const list=Array.isArray(data.matches)?data.matches.filter((m:any)=>String(m.lg||'').toLowerCase()!=='eredivisie'):[];setMatches(deduplicateMatches(list.map((m:Match)=>normalizePrediction(m))));setUpdatedAt(data.updatedAt||null);const history=Array.isArray(data.hist)?data.hist:[];const validHistory=history.filter((e:any)=>Array.isArray(e.p)&&e.p.length===3&&e.p.every((v:number)=>Number.isFinite(v)&&v>=0&&v<=1)&&Math.abs(e.p.reduce((a:number,b:number)=>a+b,0)-1)<=.005&&Array.isArray(e.r)&&e.r.length===2&&e.r.every((v:number)=>Number.isInteger(v)&&v>=0));let histCorrect=0,brier=0,logLoss=0;validHistory.forEach((e:any)=>{const outcome=e.r[0]>e.r[1]?0:e.r[0]===e.r[1]?1:2,best=e.p.indexOf(Math.max(...e.p));if(best===outcome)histCorrect++;brier+=e.p.reduce((sum:number,p:number,i:number)=>sum+(p-(i===outcome?1:0))**2,0);logLoss-=Math.log(Math.max(1e-15,e.p[outcome]));});setProbabilityStats({matches:validHistory.length,accuracy:validHistory.length?Math.round(histCorrect/validHistory.length*1000)/10:null,brier:validHistory.length?Math.round(brier/validHistory.length*10000)/10000:null,logLoss:validHistory.length?Math.round(logLoss/validHistory.length*10000)/10000:null});const paired=history.filter((e:any)=>Array.isArray(e.modelP)&&e.modelP.length===3&&e.modelP.every((v:number)=>Number.isFinite(v)&&v>=0&&v<=1)&&Math.abs(e.modelP.reduce((x:number,y:number)=>x+y,0)-1)<=.005&&Array.isArray(e.marketP)&&e.marketP.length===3&&e.marketP.every((v:number)=>Number.isFinite(v)&&v>=0&&v<=1)&&Math.abs(e.marketP.reduce((x:number,y:number)=>x+y,0)-1)<=.005&&Array.isArray(e.r)&&e.r.length===2&&e.r.every((v:number)=>Number.isInteger(v)&&v>=0));const score=(key:string)=>{let correct=0,bs=0,ll=0;paired.forEach((e:any)=>{const p=e[key],outcome=e.r[0]>e.r[1]?0:e.r[0]===e.r[1]?1:2;if(p.indexOf(Math.max(...p))===outcome)correct++;bs+=p.reduce((sum:number,v:number,i:number)=>sum+(v-(i===outcome?1:0))**2,0);ll-=Math.log(Math.max(1e-15,p[outcome]));});return{accuracy:paired.length?Math.round(correct/paired.length*1000)/10:null,brier:paired.length?Math.round(bs/paired.length*10000)/10000:null,logLoss:paired.length?Math.round(ll/paired.length*10000)/10000:null};};const modelScore=score('modelP'),marketScore=score('marketP');setComparisonStats({matches:paired.length,modelAccuracy:modelScore.accuracy,modelBrier:modelScore.brier,modelLogLoss:modelScore.logLoss,marketAccuracy:marketScore.accuracy,marketBrier:marketScore.brier,marketLogLoss:marketScore.logLoss});const finished=list.filter((m:Match)=>Array.isArray(m.r)&&m.r.length===2);const upcoming=list.filter((m:Match)=>!Array.isArray(m.r)||m.r.length!==2);let correct=0,evaluated=0;for(const m of finished){const hit=predictionCorrect(m);if(hit===null)continue;evaluated++;if(hit)correct++;}setStats({total:list.length,upcoming:upcoming.length,finished:finished.length,evaluated,correct,accuracy:evaluated?Math.round(correct/evaluated*100):null});setApiOnline(true);
