@@ -40,6 +40,8 @@ const EXPERTS=[
 {h:"liverpool",a:"porto",p:[0.533,0.228,0.239],marketP:[0.632,0.211,0.158],fin:"1N",ex:"Contrôle renforcé du 08/12/2026 : Liverpool est nettement favori à domicile selon le consensus des bookmakers. Le modèle initial sous-estimait cet avantage ; rééquilibrage en faveur de Liverpool, avec couverture du nul.",bt:""},
 ,
 {h:"realbetis",a:"como",p:[0.354,0.248,0.398],marketP:[0.354,0.248,0.398],fin:"12",ex:"Contrôle du 09/12/2026 : les cotes sans marge donnent environ 35,4 % Betis, 24,8 % nul et 39,8 % Como. Como est légèrement devant, mais pas à 50 %. Forme récente favorable aux deux équipes ; match serré, double chance 12 plutôt qu'une victoire sèche.",bt:""}
+  {h:'lazio',a:'roma',p:[0.27,0.27,0.46],marketP:[0.27,0.27,0.46],fin:'N2',ex:'Contrôle du 13/12/2026 : le consensus de marché place l’AS Roma devant (environ 46 %), Lazio autour de 27 % et le nul 27 %. L’ancien modèle inversait à tort le favori. N2 couvre le nul et suit le marché.',bt:''},
+  {h:'atleti',a:'valencia',p:[0.70,0.19,0.11],marketP:[0.70,0.19,0.11],fin:'1',ex:'Contrôle du 13/12/2026 : le marché situe Atlético Madrid autour de 70–71 % de victoire à domicile, nul 18–19 %, Valence 10–12 %. L’estimation précédente à 38 % sous-évaluait fortement l’Atlético. Favori corrigé, victoire sèche cohérente avec le consensus.',bt:''},
 ];
 // Combiné conseillé choisi à la main (facultatif). Si vide, l'appli choisit le plus sûr.
 // Exemple : const COMBO={legs:[{m:'PSG – Troyes',l:'PSG gagne',p:0.8}],note:'Mon avis'};
