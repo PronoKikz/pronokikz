@@ -59,6 +59,14 @@ const EXPERTS=[
   {h:'olympiquelyon',a:'marseille',p:[0.44,0.25,0.31],marketP:[0.44,0.25,0.31],fin:'1N',ex:'Contrôle marché du 13/12/2026 : léger avantage Lyon à domicile. Match serré ; double chance plutôt que victoire sèche.',bt:''},
   {h:'napoli',a:'milan',p:[0.42,0.28,0.30],marketP:[0.42,0.28,0.30],fin:'1N',ex:'Contrôle marché du 13/12/2026 : léger avantage Napoli à domicile, mais rencontre équilibrée. L’estimation initiale favorisait trop Milan.',bt:''},
   {h:'realmadrid',a:'osasuna',p:[0.82,0.10,0.08],marketP:[0.82,0.10,0.08],fin:'1',ex:'Contrôle marché du 13/12/2026 : Real Madrid très largement favori. Probabilité relevée par rapport au modèle initial.',bt:''}
+,
+  // Contrôles marché et corrections des matchs du 14/12/2026.
+  {h:"atalanta",a:"genoa",p:[0.526,0.249,0.225],marketP:[0.526,0.249,0.225],fin:"1N",ex:"Contrôle marché du 14/12/2026 : consensus 1X2 autour de 53 % / 25 % / 23 %. Atalanta favori, mais victoire sèche sous le seuil de prudence ; 1N retenu.",bt:''},
+  {h:"juventus",a:"monza",p:[0.688,0.194,0.118],marketP:[0.688,0.194,0.118],fin:"1",ex:"Contrôle marché du 14/12/2026 : Juventus autour de 69 % de victoire, Monza autour de 12 %. Favori net confirmé ; victoire sèche cohérente.",bt:''},
+  {h:"hullcity",a:"tottenham",p:[0.22,0.265,0.515],marketP:[0.22,0.265,0.515],fin:"N2",ex:"Contrôle marché du 14/12/2026 : Tottenham favori autour de 54–55 %, Hull autour de 23 %. Le modèle interne inversait le favori et surévaluait fortement le nul ; correction N2.",bt:''},
+  {h:"espanyol",a:"celta",p:[0.368,0.299,0.333],marketP:[0.368,0.299,0.333],fin:"1N",ex:"Contrôle marché du 14/12/2026 : match équilibré, léger avantage Espanyol (environ 37 %), nul proche de 30 %. Le modèle interne surestimait le nul et l'avantage domicile ; 1N prudent.",bt:''},
+  {h:"benfica",a:"braga",p:[0.651,0.198,0.151],marketP:[0.651,0.198,0.151],fin:"1",ex:"Contrôle marché du 14/12/2026 : Benfica autour de 66–67 % de victoire. Avantage domicile net, confirmé par le consensus ; 1 sec retenu.",bt:''},
+  {h:"sochaux",a:"montpellier",p:[0.255,0.279,0.465],marketP:[0.255,0.279,0.465],fin:"N2",ex:"Contrôle marché du 14/12/2026 : Montpellier favori autour de 47 %, Sochaux autour de 25 %. Le modèle Ligue 2 repose sur un échantillon court (4 matchs) et donnait trop de poids à Sochaux ; correction prudente N2. Confiance réduite.",bt:''}
 ];
 // Combiné conseillé choisi à la main (facultatif). Si vide, l'appli choisit le plus sûr.
 // Exemple : const COMBO={legs:[{m:'PSG – Troyes',l:'PSG gagne',p:0.8}],note:'Mon avis'};
