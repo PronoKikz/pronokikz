@@ -53,6 +53,8 @@ h2{font-size:13px;color:var(--gold);text-transform:uppercase;letter-spacing:.06e
 <h1>⚽ Pronos <span>du jour</span></h1>
 <p class="mu" id="d"></p>
 <button class="rf" onclick="location.reload()">🔄 Actualiser</button>
+<button class="rf" id="auditBtn" style="background:#38bdf8">🔎 Vérifier et corriger les pronostics</button>
+<p class="mu" id="auditStatus" aria-live="polite"></p>
 <div id="stats"></div><div class="tabs" id="tabs"></div><div class="tabs" id="vtabs"></div><div class="flt" id="flt"></div><div id="app"></div>
 <p class="mu">Estimations indicatives, sans garantie de gain. Jouer comporte des risques : endettement, isolement… Réservé aux +18 ans. Aide : 09 74 75 13 13.</p>
 </main>
@@ -439,7 +441,26 @@ function render(){
  if(!shown.length)A.appendChild(h('p','mu','Aucun match avec ce filtre.'));
  A.appendChild(crit())}
 
-$('d').textContent=DATE+(typeof UPDATED!=='undefined'?' · données de '+new Date(UPDATED).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'}):'');
+
+// Contrôle manuel : recharge les données publiées, puis réévalue le choix uniquement
+// lorsque des cotes 1N2 horodatées de moins de 24 h sont disponibles.
+let auditRunning=false;
+$('auditBtn').onclick=async()=>{
+ if(auditRunning)return;auditRunning=true;$('auditBtn').disabled=true;$('auditBtn').textContent='⏳ Vérification en cours…';$('auditStatus').textContent='Récupération des dernières données et contrôle des cotes…';
+ try{
+  const response=await fetch('https://raw.githubusercontent.com/PronoKikz/pronokikz/main/data.js?audit='+Date.now(),{cache:'no-store'});
+  if(!response.ok)throw new Error('Flux indisponible ('+response.status+').');
+  const source=await response.text(),match=source.match(/const M=(\\[[\\s\\S]*?\\]);/);
+  if(!match)throw new Error('Format des données non reconnu.');
+  const latest=JSON.parse(match[1]);if(!Array.isArray(latest))throw new Error('Liste des matchs invalide.');
+  const today=latest.filter(m=>m.d===TD&&!m.r&&!m.lock),fresh=today.filter(m=>{const t=Date.parse(m.mkOddsAt||'');const age=Date.now()-t;return Number.isFinite(t)&&age>=-300000&&age<=24*60*60*1000&&Array.isArray(m.mkp)&&m.mkp.length===3&&m.mkp.every(v=>Number.isFinite(v)&&v>0)});
+  let corrected=0;
+  latest.forEach(m=>{if(m.d!==TD||m.r||m.lock||m.expertManual||m.expertAdjusted)return;const t=Date.parse(m.mkOddsAt||''),age=Date.now()-t;if(!Number.isFinite(t)||age< -300000||age>24*60*60*1000)return;const p=marketAware1x2(m);if(!Array.isArray(p)||p.length!==3||p.some(v=>!Number.isFinite(v)||v<0))return;const rank=[['1',p[0]],['N',p[1]],['2',p[2]]].sort((a,b)=>b[1]-a[1]),best=rank[0],next=rank[1],doubles=[['1N',p[0]+p[1]],['N2',p[1]+p[2]],['12',p[0]+p[2]]].sort((a,b)=>b[1]-a[1]);const pick=(best[0]==='1'||best[0]==='2')&&best[1]>=.56&&best[1]-next[1]>=.12?best[0]:best[0]==='N'&&best[1]>=.55?'N':doubles[0][0];if(m.fin!==pick){m.fin=pick;corrected++;}});
+  M.splice(0,M.length,...latest);stats();render();$('auditStatus').textContent='Contrôle terminé : '+today.length+' match(s) à venir, '+fresh.length+' avec des cotes récentes, '+corrected+' prono(s) réévalué(s).'+(fresh.length?' Les probabilités affichées intègrent le marché récent.':' Aucune cote récente exploitable : aucune probabilité inventée.');
+ }catch(error){$('auditStatus').textContent='Contrôle impossible : '+(error&&error.message?error.message:'erreur réseau')+'. Les données affichées sont conservées.';}
+ finally{auditRunning=false;$('auditBtn').disabled=false;$('auditBtn').textContent='🔎 Vérifier et corriger les pronostics';}
+};
+\n$('d').textContent=DATE+(typeof UPDATED!=='undefined'?' · données de '+new Date(UPDATED).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'}):'');
 stats();render();
 // Synchronisation légère des scores sans recharger la page ni déplacer le scroll.
 let liveRefreshing=false;
