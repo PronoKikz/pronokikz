@@ -450,7 +450,7 @@ $('auditBtn').onclick=async()=>{
  try{
   const response=await fetch('https://raw.githubusercontent.com/PronoKikz/pronokikz/main/data.js?audit='+Date.now(),{cache:'no-store'});
   if(!response.ok)throw new Error('Flux indisponible ('+response.status+').');
-  const source=await response.text(),match=source.match(/const M=(\\[[\\s\\S]*?\\]);/);
+  const source=await response.text(),match=source.match(/const M=(\[[\s\S]*?\]);/);
   if(!match)throw new Error('Format des données non reconnu.');
   const latest=JSON.parse(match[1]);if(!Array.isArray(latest))throw new Error('Liste des matchs invalide.');
   const today=latest.filter(m=>m.d===TD&&!m.r&&!m.lock),fresh=today.filter(m=>{const t=Date.parse(m.mkOddsAt||'');const age=Date.now()-t;return Number.isFinite(t)&&age>=-300000&&age<=24*60*60*1000&&Array.isArray(m.mkp)&&m.mkp.length===3&&m.mkp.every(v=>Number.isFinite(v)&&v>0)});
