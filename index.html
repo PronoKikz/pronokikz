@@ -66,6 +66,7 @@ const TEAM_FR={
  'Austria':'Autriche','Austria Vienna':'Austria Vienne','Germany':'Allemagne','England':'Angleterre','Spain':'Espagne','Netherlands':'Pays-Bas','Republic of Ireland':'Irlande','Ireland':'Irlande','Northern Ireland':'Irlande du Nord','Scotland':'Écosse','Wales':'Pays de Galles','France':'France','Italy':'Italie','Portugal':'Portugal','Switzerland':'Suisse','Belgium':'Belgique','Turkey':'Turquie','Türkiye':'Turquie','Greece':'Grèce','Czech Republic':'République tchèque','Czechia':'Tchéquie','Slovakia':'Slovaquie','Slovenia':'Slovénie','Croatia':'Croatie','Serbia':'Serbie','Bosnia and Herzegovina':'Bosnie-Herzégovine','Montenegro':'Monténégro','Albania':'Albanie','North Macedonia':'Macédoine du Nord','Kosovo':'Kosovo','Ukraine':'Ukraine','Poland':'Pologne','Hungary':'Hongrie','Romania':'Roumanie','Bulgaria':'Bulgarie','Denmark':'Danemark','Sweden':'Suède','Norway':'Norvège','Finland':'Finlande','Iceland':'Islande','Luxembourg':'Luxembourg','Malta':'Malte','Cyprus':'Chypre','Israel':'Israël','Türkiye':'Turquie','United States':'États-Unis','USA':'États-Unis','Mexico':'Mexique','Canada':'Canada','Brazil':'Brésil','Argentina':'Argentine','Uruguay':'Uruguay','Colombia':'Colombie','Chile':'Chili','Japan':'Japon','South Korea':'Corée du Sud','Korea Republic':'Corée du Sud','Australia':'Australie','New Zealand':'Nouvelle-Zélande','Morocco':'Maroc','Algeria':'Algérie','Tunisia':'Tunisie','Egypt':'Égypte','Senegal':'Sénégal','Nigeria':'Nigéria','Cameroon':'Cameroun','Ghana':'Ghana','Ivory Coast':'Côte d’Ivoire','South Africa':'Afrique du Sud','Saudi Arabia':'Arabie saoudite','Qatar':'Qatar','United Arab Emirates':'Émirats arabes unis','Iran':'Iran','China':'Chine'
 };
 const teamName=n=>TEAM_FR[n]||n;
+const leagueName=n=>String(n||'').toLocaleLowerCase('fr').includes('copa del rey')?'Coupe du Roi (Espagne)':(n||'Autres compétitions');
 const pp=x=>x<.1?(x*100).toFixed(1).replace('.',',')+'%':Math.round(x*100)+'%',pc=x=>Math.round(x*100)+'%',round3=p=>{const v=p.map(x=>Math.max(0,x)*100),f=v.map(Math.floor),left=100-f.reduce((a,b)=>a+b,0),order=v.map((x,i)=>({i,r:x-f[i]})).sort((a,b)=>b.r-a.r);for(let i=0;i<left;i++)f[order[i%3].i]++;return f.map(x=>x+'%')},cote=x=>(1/x).toFixed(2).replace('.',','),nm=m=>teamName(m.home)+' – '+teamName(m.away);
 const X=s=>s==='12'?'1/2':s.replace(/N/g,'X'),nz=s=>String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]/g,'');
 const TD=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Paris'}).format(new Date());
@@ -100,7 +101,7 @@ const pick=m=>[m.fin,pf(m,m.fin)];
 function chk(m){if(!m.r)return null;const [a,b]=m.r,real=a>b?'1':a==b?'N':'2';
  return{s:a+' : '+b,r:m.fin.includes(real),b:(m.btts>=.5)==(a>0&&b>0),o:m.o25==null?null:(m.o25>=.5)==(a+b>2)}}
 function isOpen(m){if(m.r)return false;if(m.d>TD)return true;if(m.d<TD)return false;const [H,I]=m.h.split(':'),n=new Date();return n.getHours()*60+n.getMinutes()<+H*60+ +I}
-const mk=(m,l,p,kd,sd)=>({m:nm(m)+' ('+(m.lg||'Autres compétitions')+')',k:nm(m),id:m.id,l,p,kd,sd});
+const mk=(m,l,p,kd,sd)=>({m:nm(m)+' ('+leagueName(m.lg)+')',k:nm(m),id:m.id,l,p,kd,sd});
 function legsSafe(m){
  const p=marketAware1x2(m),opts=dc(m).map(([c,v])=>mk(m,(c==='1N'?teamName(m.home)+' ou nul':c==='N2'?teamName(m.away)+' ou nul':'pas de nul')+' ('+X(c)+')',v,'x2',c));
  const btts=m.btts>=.5?['BTTS oui',m.btts,'oui']:['BTTS non',1-m.btts,'non'];
@@ -202,7 +203,7 @@ function comboSection(title,cls,items,note){
 function valueCands(open){return targetCands(open,1/6,.14,.20,allLegs)}
 function funCands(open){return targetCands(open,.025,.02,.03,allLegs)}
 function palier(c,thr){const out=[];thr.forEach(t=>{const b=c.find(x=>x.p<=t+1e-9&&!out.includes(x));if(b)out.push(b)});return out}
-function share(m){const t=`${nm(m)} (${m.lg} ${m.h})\nProno : ${X(m.fin)} · BTTS ${m.btts>=.5?'OUI':'NON'}${m.o25!=null?' · '+(o25p>=.5?'+2,5':'-2,5')+' buts':''}${m.bt?'\nButeur : '+m.bt:''}`;
+function share(m){const t=`${nm(m)} (${leagueName(m.lg)} ${m.h})\nProno : ${X(m.fin)} · BTTS ${m.btts>=.5?'OUI':'NON'}${m.o25!=null?' · '+(o25p>=.5?'+2,5':'-2,5')+' buts':''}${m.bt?'\nButeur : '+m.bt:''}`;
  if(navigator.share)navigator.share({text:t}).catch(()=>{});else if(navigator.clipboard)navigator.clipboard.writeText(t)}
 function crest(u,n){const w=h('div',null,null);if(u){const i=h('img','crest');i.src=u;i.alt='';i.loading='lazy';i.onerror=()=>{i.style.display='none'};w.appendChild(i)}w.appendChild(h('div',null,teamName(n)));return w}
 function conf(m,pk){let v=Math.round(Math.max(0,Math.min(1,(pk-.34)/.5))*100);if(m.mkp){const a=x=>x.indexOf(Math.max(...x));if(a(m.mkp)===a([m.p1,m.pN,m.p2]))v+=8}if(m.ng&&Math.min(...m.ng)<6)v-=10;return Math.max(0,Math.min(100,v))}
@@ -238,7 +239,7 @@ function card(m){const [k,pk]=pick(m),c=chk(m),o25p=marketAwareOver25(m),sc=(m.s
   DC=[['1X',mp[0]+mp[1],'1N'],['X2',mp[1]+mp[2],'N2'],['1/2',mp[0]+mp[2],'12']].map(([l,p,c])=>h('div','tag'+(k==c?' on':''),l+' '+pc(p)));
  const vb=m.mkp&&m.raw&&[m.raw.p1-m.mkp[0],m.raw.pN-m.mkp[1],m.raw.p2-m.mkp[2]].some(x=>x>=.06),sh=h('button','shr','📤');sh.onclick=()=>share(m);
  const e=h('div','card',null,
-  h('div','top',null,h('span','mu',m.lg+' · '+m.h),h('span','chips',null,vb?h('span','chip y','💎 Value'):null,h('span','chip '+cf[1],cf[0]),c&&h('span','chip '+(c.r?'g':'r'),c.r?'✓ GAGNÉ':'✗ PERDU'),sh)),
+  h('div','top',null,h('span','mu',leagueName(m.lg)+' · '+m.h),h('span','chips',null,vb?h('span','chip y','💎 Value'):null,h('span','chip '+cf[1],cf[0]),c&&h('span','chip '+(c.r?'g':'r'),c.r?'✓ GAGNÉ':'✗ PERDU'),sh)),
   h('div','teams',null,crest(m.hc,m.home),ring,crest(m.ac,m.away)),
   h('div','row3',null,B('1',mp[0],k.includes('1'),shown[0]),B('X',mp[1],k.includes('N'),shown[1]),B('2',mp[2],k.includes('2'),shown[2])),
   h('div','row3 dc',null,...DC),
@@ -384,7 +385,7 @@ function pickRow(m){const p=marketAware1x2(m),o25p=marketAwareOver25(m),op=[['x2
  if(m.o15!=null)op.push(['o15:plus','+1,5 buts',m.o15]);if(m.o25!=null)op.push(['o25:plus','+2,5 buts',o25p],['o25:moins','-2,5 buts',1-o25p]);
  const sel=h('select','inp');op.forEach(([v,t,p])=>{const o=h('option',null,t+' · '+pc(p));o.value=v;sel.appendChild(o)});sel.value='x2:'+m.fin;
  const b=h('button','addb','➕ Ajouter');b.onclick=()=>{const o=op.find(x=>x[0]===sel.value),[kd,sd]=sel.value.split(':');addBet(m,kd,sd,o[1],o[2])};
- return h('div','card',null,h('div','mu',m.lg+' · '+m.h),h('div','ttl',nm(m)),h('div','gg',null,sel,b))}
+ return h('div','card',null,h('div','mu',leagueName(m.lg)+' · '+m.h),h('div','ttl',nm(m)),h('div','gg',null,sel,b))}
 function render(){
  A.textContent='';['tabs','vtabs','flt'].forEach(i=>$(i).textContent='');
  [['d','📅 Match du jour'],['m','⚽ Matchs'],['l','🔴 En direct'],['f','✓ Terminés'],['p','⭐ Mes pronos'],['n','🌍 Ligue des nations'],['a','🧠 Apprentissage']].forEach(([v,t])=>{const b=h('button',view==v?'on':'',t);b.onclick=()=>{view=v;if(v==='d')day=TD;render()};$('vtabs').appendChild(b)});
@@ -435,7 +436,7 @@ function render(){
  if(fn.length){const w=f=>fn.filter(x=>x[f]).length,o=fn.filter(x=>x.o!=null);
   A.appendChild(h('div','card',null,h('div','ttl','📊 Autres statistiques de la journée'),h('div','stats',null,...[['BTTS',w('b')+'/'+fn.length],['+/-2,5',o.filter(x=>x.o).length+'/'+o.length]].map(([l,v])=>h('div','btn',null,h('small',null,l),h('b',null,v)))),h('p','ia','Les pronostics affichés ci-dessous sont ceux enregistrés avant chaque match : ils ne sont jamais modifiés après.')))}
  const fb=(t,on,f)=>{const b=h('button',on?'on':'',t);b.onclick=f;$('flt').appendChild(b)};
- fb('Tous',!F.lg,()=>{F.lg='';render()});lgs.forEach(l=>fb(l,F.lg===l,()=>{F.lg=l;render()}));fb('⭐ Confiance élevée',F.hi,()=>{F.hi=!F.hi;render()});
+ fb('Tous',!F.lg,()=>{F.lg='';render()});lgs.forEach(l=>fb(leagueName(l),F.lg===l,()=>{F.lg=l;render()}));fb('⭐ Confiance élevée',F.hi,()=>{F.hi=!F.hi;render()});
  const shown=dm.filter(m=>(!F.lg||m.lg===F.lg)&&(!F.hi||pick(m)[1]>=.6));
  shown.slice().sort((a,b)=>{const da=!!(a.r||a.liveStatus==='FINISHED'),db=!!(b.r||b.liveStatus==='FINISHED');if(da!==db)return da?-1:1;const t=m=>m.d+(m.h||'00:00');return da?t(b).localeCompare(t(a)):t(a).localeCompare(t(b))}).forEach(m=>A.appendChild(card(m)));
  if(!shown.length)A.appendChild(h('p','mu','Aucun match avec ce filtre.'));
