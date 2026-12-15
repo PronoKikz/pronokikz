@@ -516,6 +516,16 @@ function applyExperts(m){
    {slug:'esp.copa_del_rey',prefix:'cdr-espn-',name:'Coupe du Roi (Espagne)'}
   ];
   const domesticData={};
+  const espnTeamLogos={};
+  try{
+   const tr=await fetch('https://site.api.espn.com/apis/site/v2/sports/soccer/esp.copa_del_rey/teams?limit=500');
+   if(!tr.ok)throw new Error('HTTP '+tr.status);
+   const tj=await tr.json(),rows=(tj.sports||[]).flatMap(s=>s.leagues||[]).flatMap(l=>l.teams||[]);
+   rows.forEach(row=>{const t=row.team||row,logo=t.logo||(t.logos||[])[0]?.href||(t.id?'https://a.espncdn.com/i/teamlogos/soccer/500/'+t.id+'.png':'');
+    if(logo)[t.displayName,t.name,t.shortDisplayName,t.abbreviation].filter(Boolean).forEach(n=>espnTeamLogos[nz(n)]=logo);
+   });
+   console.log('Écussons ESPN Coupe du Roi : '+Object.keys(espnTeamLogos).length+' variantes récupérées.');
+  }catch(e){console.log('Liste des écussons ESPN Coupe du Roi indisponible : '+e.message)}
   for(const [slug,leagueCode] of [['ger.dfb_pokal','BL1'],['ita.coppa_italia','SA'],['esp.copa_del_rey','PD']]){
    try{
     const response=await get('/competitions/'+leagueCode+'/matches?status=FINISHED');
@@ -613,7 +623,7 @@ function applyExperts(m){
      'deportivo alaves':'https://crests.football-data.org/263.png','valencia cf':'https://crests.football-data.org/95.png','ca osasuna':'https://crests.football-data.org/79.png',
      'club atletico de madrid':'https://crests.football-data.org/78.png','athletic club':'https://crests.football-data.org/77.png','real madrid cf':'https://crests.football-data.org/86.png',
      'granada cf':'https://crests.football-data.org/83.png','cadiz cf':'https://crests.football-data.org/264.png'};
-   const logoFor=name=>domestic.logos[nz(name)]||Object.entries(domestic.logos).find(([k])=>nz(k)===nz(name)||nz(k).includes(nz(name))||nz(name).includes(nz(k)))?.[1]||knownCupLogos[nz(name)]||'';
+   const logoFor=name=>espnTeamLogos[nz(name)]||Object.entries(espnTeamLogos).find(([k])=>same(k,name))?.[1]||domestic.logos[nz(name)]||Object.entries(domestic.logos).find(([k])=>nz(k)===nz(name)||nz(k).includes(nz(name))||nz(name).includes(nz(k)))?.[1]||knownCupLogos[nz(name)]||'';
    completed.forEach(e=>{
     const h=teamStat(e.homeName),a=teamStat(e.awayName);
     h.gf+=e.hs;h.ga+=e.as;h.n++;a.gf+=e.as;a.ga+=e.hs;a.n++;
