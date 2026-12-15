@@ -6,10 +6,10 @@
 // Absences, enjeux : ajustés à la main dans expert.js (champ aj).
 try { require('dotenv').config(); } catch (e) { if (e.code !== 'MODULE_NOT_FOUND') throw e; }
 const fs=require('fs');
-const K=process.env.FOOTBALL_DATA_API_KEY || process.env.FOOTBALL_DATA_KEY,OD=process.env.APIFOOTBALL_API_KEY,CODES=[...new Set([...(process.env.LEAGUES||'FL1,PL,PD,SA,BL1,CL,PPL,DFB,CIT').split(','),'FL2'])].filter(c=>c!=='ELC'&&c!=='DED');
+const K=process.env.FOOTBALL_DATA_API_KEY || process.env.FOOTBALL_DATA_KEY,OD=process.env.APIFOOTBALL_API_KEY,CODES=[...new Set([...(process.env.LEAGUES||'FL1,PL,PD,SA,BL1,CL,PPL,DFB,CIT,CDR').split(','),'FL2','CDR'])].filter(c=>c!=='ELC'&&c!=='DED');
 if(!K){console.error('Clé Football Data manquante : renseigne FOOTBALL_DATA_API_KEY (ou FOOTBALL_DATA_KEY) dans .env ou dans les secrets GitHub.');process.exit(1)}
 // DFB-Pokal et Coppa Italia sont récupérées par Football-Data ; aucun marché bookmaker n'est inventé sans correspondance validée.
-const SPORT={DFB:'cup',CIT:'cup',FL1:'soccer_france_ligue_one',FL2:'soccer_france_ligue_two',PL:'soccer_epl',PD:'soccer_spain_la_liga',SA:'soccer_italy_serie_a',BL1:'soccer_germany_bundesliga',CL:'soccer_uefa_champs_league',PPL:'soccer_portugal_primeira_liga',DED:'soccer_netherlands_eredivisie',ELC:'soccer_efl_champ',UWCL:'soccer_uefa_champs_league_women',NATIONS:'soccer_uefa_nations_league'};
+const SPORT={DFB:'cup',CIT:'cup',CDR:'cup',FL1:'soccer_france_ligue_one',FL2:'soccer_france_ligue_two',PL:'soccer_epl',PD:'soccer_spain_la_liga',SA:'soccer_italy_serie_a',BL1:'soccer_germany_bundesliga',CL:'soccer_uefa_champs_league',PPL:'soccer_portugal_primeira_liga',DED:'soccer_netherlands_eredivisie',ELC:'soccer_efl_champ',UWCL:'soccer_uefa_champs_league_women',NATIONS:'soccer_uefa_nations_league'};
 const get=async(p,n=0)=>{const r=await fetch('https://api.football-data.org/v4'+p,{headers:{'X-Auth-Token':K}});if(r.status===429&&n<3){console.log('limite atteinte, pause 65 s');await new Promise(z=>setTimeout(z,65000));return get(p,n+1)}if(!r.ok)throw new Error(p+' -> '+r.status);return r.json()};
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const tz={timeZone:'Europe/Paris'},day=d=>new Intl.DateTimeFormat('en-CA',tz).format(d),off=n=>new Date(Date.now()+n*864e5);
@@ -152,8 +152,15 @@ function applyExperts(m){
  const prev=(pj.matches||[]).filter(m=>m.lg!=='Championship'&&m.lg!=='Eredivisie'),hist=(pj.hist||[]).filter(e=>e.lg!=='Championship'&&e.lg!=='Eredivisie'),verifiedHist=hist.filter(isTemporallyVerified),old=Object.fromEntries(prev.map(m=>[m.id,m])),TT=temp(verifiedHist),MARKET_WEIGHT=learnMarketWeight(verifiedHist);
  let fx=(await get(`/matches?dateFrom=${from}&dateTo=${off(7).toISOString().slice(0,10)}`)).matches
   .filter(f=>CODES.includes(f.competition.code)&&day(new Date(f.utcDate))>=from&&day(new Date(f.utcDate))<=last);
- // La liste globale /matches peut ne pas remonter la Ligue 2 selon le périmètre
- // de l'abonnement Football-Data. Interroger aussi directement FL2 et fusionner.
+ // La liste globale /matches peut ne pas remonter certaines compétitions selon le périmètre
+ // de l'abonnement Football-Data. Interroger aussi directement FL2 et la Coupe du Roi.
+ try{
+  const cdr=(await get(`/competitions/CDR/matches?dateFrom=${from}&dateTo=${off(7).toISOString().slice(0,10)}`)).matches||[];
+  const inRange=cdr.filter(f=>day(new Date(f.utcDate))>=from&&day(new Date(f.utcDate))<=last);
+  const ids=new Set(fx.map(f=>String(f.id))),missing=inRange.filter(f=>!ids.has(String(f.id)));
+  if(missing.length)fx.push(...missing);
+  console.log('Coupe du Roi : '+inRange.length+' rencontres reçues directement, '+missing.length+' ajoutées au flux.');
+ }catch(e){console.log('Coupe du Roi : récupération directe indisponible : '+e.message)}
  try{
   const fl2=(await get(`/competitions/FL2/matches?dateFrom=${from}&dateTo=${off(7).toISOString().slice(0,10)}`)).matches||[];
   const inRange=fl2.filter(f=>day(new Date(f.utcDate))>=from&&day(new Date(f.utcDate))<=last);
@@ -162,7 +169,13 @@ function applyExperts(m){
   console.log('Ligue 2 : '+inRange.length+' rencontres reçues directement, '+missing.length+' ajoutées au flux.');
  }catch(e){console.log('Ligue 2 : récupération directe indisponible : '+e.message)}
  const st={},sc={},oc={},CAL={},out=[],seen=new Set(),cal=lg=>CAL[lg]||(CAL[lg]=calib(hist,lg));
- const loadStats=async c=>{if(!st[c]){try{await sleep(6500);const cur=(await get('/competitions/'+c+'/matches?status=FINISHED')).matches||[];st[c]=stats(cur);let pm=[];
+ const loadStats=async c=>{if(!st[c]){try{await sleep(6500);const cur=(await get('/competitions/'+c+'/matches?status=FINISHED')).matches||[];let formMatches=cur,pm=[];
+   if(c==='CDR'){
+    // En Coupe du Roi, beaucoup de clubs n'ont pas encore trois matchs de coupe :
+    // compléter leur forme avec la Liga, sans inventer de statistiques.
+    try{await sleep(6500);const liga=(await get('/competitions/PD/matches?status=FINISHED')).matches||[];formMatches=[...cur,...liga];console.log('Coupe du Roi : forme calculée sur '+cur.length+' matchs de coupe et '+liga.length+' matchs de Liga.')}catch(e){console.log('Forme Liga pour la Coupe du Roi indisponible : '+e.message)}
+   }
+   st[c]=stats(formMatches);
    try{await sleep(6500);pm=(await get('/competitions/'+c+'/matches?season='+(S-1)+'&status=FINISHED')).matches||[]}catch(e){console.log('saison précédente '+c+' : '+e.message)}
    st[c].meets=[...meetsOf(cur),...meetsOf(pm)]}catch(e){console.log('stats '+c+' : '+e.message);st[c]={}}}return st[c]};
 
