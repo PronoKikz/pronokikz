@@ -25,6 +25,7 @@ const teamAliases={
  'england':'angleterre','scotland':'ecosse','wales':'paysdegalles',
  'bosniaandherzegovina':'bosnieherzegovine','bosnia':'bosnieherzegovine',
  'northmacedonia':'macedoinedunord','macedonia':'macedoinedunord',
+ 'clubatleticodemadrid':'atleticomadrid','atleticodemadrid':'atleticomadrid','realsportingdegijon':'sportinggijon','sportingdegijon':'sportinggijon','arosasc':'arosa','cadizcf':'cadiz',
  'clubatleticodemadrid':'atleticomadrid','atleticodemadrid':'atleticomadrid',
  'realsportingdegijon':'sportinggijon','sportingdegijon':'sportinggijon',
  'capeverde':'capvert','curacao':'curacao'
@@ -303,7 +304,7 @@ function applyExperts(m){
   }).filter(e=>e&&Number.isFinite(e.date.getTime()));
   const completed=parsed.filter(e=>e.done&&Number.isFinite(e.hs)&&Number.isFinite(e.as));
   const form={};
-  const teamStat=name=>form[name]||(form[name]={gf:0,ga:0,n:0});
+  const teamStat=name=>form[nz(name)]||Object.entries(form).find(([key])=>same(key,name))?.[1]||(form[nz(name)]={gf:0,ga:0,n:0});
   let goals=0,teamGames=0;
   completed.forEach(e=>{
    const h=teamStat(e.homeName),a=teamStat(e.awayName);
@@ -639,6 +640,14 @@ function applyExperts(m){
      'inter':2.15,'genoa':.88,'como':1.15,'cremonese':.86,'juventus':1.82,'sassuolo':1.02,
      'bologna':1.38,'palermo':.91,'napoli':1.76,'fiorentina':1.32,'roma':1.62,'hellas verona':.90,
      'milan':1.70,'monza':.92,'atalanta':1.66,'udinese':1.12,
+     'ce europa':.72,'malaga cf':.92,'zamora cf':.68,'real betis':1.42,'fc cartagena':.84,'sevilla fc':1.34,
+     'antequera cf':.70,'villarreal cf':1.42,'real zaragoza':1.00,'fc barcelona':1.90,'barcelona':1.90,
+     'cd castellon':.90,'castellon':.90,'albacete balompie':.92,'girona fc':1.36,'girona':1.36,'deportivo alaves':1.04,
+     'reus fc reddis':.68,'reus fcr':.68,'real sociedad':1.40,'ue sant andreu':.65,'valencia cf':1.22,
+     'cd mirandes':.88,'rc deportivo':1.03,'deportivo':1.03,'cf rayo majadahonda':.64,'rayo majadahonda':.64,
+     'ca osasuna':1.18,'arosa sc':.62,'arosa':.62,'club atletico de madrid':1.68,'atletico madrid':1.68,
+     'cadiz cf':.90,'cadiz':.90,'real sporting de gijon':1.00,'sporting gijon':1.00,'granada cf':.95,
+     'athletic club':1.42,'real avila cf':.65,'real madrid cf':2.00,'real madrid':2.00,'fc andorra':.85,'cd tenerife':.95,
      'ce europa':.72,'malaga cf':.92,'zamora cf':.68,'real betis':1.42,'fc cartagena':.84,'sevilla fc':1.34,
      'antequera cf':.70,'villarreal cf':1.42,'real zaragoza':1.00,'fc barcelona':1.90,'barcelona':1.90,
      'cd castellon':.90,'castellon':.90,'albacete balompie':.92,'girona fc':1.36,'girona':1.36,'deportivo alaves':1.04,
