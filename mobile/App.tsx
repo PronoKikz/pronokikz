@@ -89,6 +89,7 @@ const TEAM_NAMES_FR: Record<string,string> = {
 };
 const normalizeTeamName = (name:string) => name.toLocaleLowerCase('fr').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\\s+/g,' ').trim();
 const displayTeamName = (name?:string) => { if(!name)return name||''; return TEAM_NAMES_FR[normalizeTeamName(name)]||name; };
+const displayLeagueName = (name?:string) => String(name||'').toLocaleLowerCase('fr').includes('copa del rey') ? 'Coupe du Roi (Espagne)' : (name||'Compétition');
 const displayMatchName = (name?:string) => name ? name.split(' – ').map(displayTeamName).join(' – ') : '';
 
 const hasFreshMarketOdds = (m: Match, maxAgeHours = 24): boolean => { const stamp=m.mkOddsAt?Date.parse(m.mkOddsAt):NaN; const age=Date.now()-stamp; return Number.isFinite(stamp)&&age>=-5*60*1000&&age<=maxAgeHours*60*60*1000; };
@@ -205,7 +206,7 @@ const buildMyBetCombo = (matches: Match[], seed: number): Combo | null => {
   const fresh=hasFreshMarketOdds(m,12);
   if(!fresh)return;
   const [p1,pN,p2]=effective1x2(m);
-  const base={id:String(m.id),match:(m.home||'?')+' – '+(m.away||'?'),league:m.lg||'Compétition',kickoff:dateLabel(m.d,m.h),analysis:m.ia,reason:m.ex};
+  const base={id:String(m.id),match:(m.home||'?')+' – '+(m.away||'?'),league:displayLeagueName(m.lg),kickoff:dateLabel(m.d,m.h),analysis:m.ia,reason:m.ex};
   const outcomes:{label:string;probability:number;price?:number}[]=[];
   const advised=normalizeSelection(m.fin);
   if(advised==='1'||advised==='N'||advised==='2'){
@@ -609,7 +610,7 @@ const checkForAppUpdate=async()=>{
   visibleResults.forEach(m=>{const date=m.d||'Date inconnue';(groups[date]||(groups[date]=[])).push(m);});
   return Object.entries(groups).sort((a,b)=>b[0].localeCompare(a[0]));
  },[visibleResults]);
- const leagueOptions=useMemo(()=>['Toutes',...Array.from(new Set(matches.map(m=>m.lg).filter((x):x is string=>!!x))).sort((a,b)=>a.localeCompare(b,'fr'))],[matches]); const matchStatusMatches=useMemo(()=>matchStatusFilter==='En direct'?liveMatches:matchStatusFilter==='Terminés'?finished:upcoming,[matchStatusFilter,liveMatches,finished,upcoming]); const visible=useMemo(()=>deduplicateMatches(matchStatusMatches).filter(m=>leagueFilter==='Toutes'||m.lg===leagueFilter),[matchStatusMatches,leagueFilter]);
+ const leagueOptions=useMemo(()=>['Toutes',...Array.from(new Set(matches.map(m=>m.lg).filter((x):x is string=>!!x))).sort((a,b)=>a.localeCompare(b,'fr')).map(displayLeagueName)],[matches]); const matchStatusMatches=useMemo(()=>matchStatusFilter==='En direct'?liveMatches:matchStatusFilter==='Terminés'?finished:upcoming,[matchStatusFilter,liveMatches,finished,upcoming]); const visible=useMemo(()=>deduplicateMatches(matchStatusMatches).filter(m=>leagueFilter==='Toutes'||displayLeagueName(m.lg)===leagueFilter),[matchStatusMatches,leagueFilter]);
  const leagueStats=useMemo(()=>{
   const groups:Record<string,{evaluated:number;correct:number}>={};
   matches.forEach(m=>{
@@ -625,7 +626,7 @@ const checkForAppUpdate=async()=>{
  const Probability=({label,value,displayValue,active=false}:{label:string;value?:number;displayValue?:string;active?:boolean})=><View style={[s.probCell,active&&s.probCellActive]}><Text style={[s.probLabel,active&&s.probLabelActive]}>{label}</Text><Text style={[s.probValue,active&&s.probValueActive]}>{displayValue??pct(value)}</Text></View>;
  const winningOutcome=(m:Match)=>{if(m.p1==null||m.pN==null||m.p2==null)return null;const [p1,pN,p2]=effective1x2(m),best=Math.max(p1,pN,p2);return { '1':p1===best,'N':pN===best,'2':p2===best };};
  const MatchCard=({match}:{match:Match})=><Pressable style={s.card} onPress={()=>setSelected(match)}>
-  <View style={s.meta}><Text style={[s.league,{color:competitionAccent(match.lg||'Compétition')}]}>{match.lg||'Compétition'}</Text><View style={{flexDirection:'row',alignItems:'center',gap:8}}>{isCurrentlyLive(match)&&<Text style={{color:match.liveStatus==='PAUSED'?'#FBBF24':'#FF526B',fontSize:10,fontWeight:'900'}}>{liveLabel(match)}</Text>}<Text style={s.date}>{dateLabel(match.d,match.h)}</Text></View></View>
+  <View style={s.meta}><Text style={[s.league,{color:competitionAccent(match.lg||'Compétition')}]}>{displayLeagueName(match.lg)}</Text><View style={{flexDirection:'row',alignItems:'center',gap:8}}>{isCurrentlyLive(match)&&<Text style={{color:match.liveStatus==='PAUSED'?'#FBBF24':'#FF526B',fontSize:10,fontWeight:'900'}}>{liveLabel(match)}</Text>}<Text style={s.date}>{dateLabel(match.d,match.h)}</Text></View></View>
   <View style={s.teams}><View style={s.teamSide}>{!!match.hc?<Image source={{uri:match.hc}} style={s.crest}/>:<View style={s.crestFallback}><Text style={s.crestInitial}>{String(match.home||'?').trim().slice(0,2).toUpperCase()}</Text></View>}<Text style={s.team}>{displayTeamName(match.home)||'Domicile'}</Text></View><Text style={[s.vs,!!match.liveStatus&&{fontSize:18,color:palette.accent}]}>{liveScore(match)?liveScore(match)![0]+' - '+liveScore(match)![1]:'VS'}</Text><View style={s.teamSide}>{!!match.ac?<Image source={{uri:match.ac}} style={s.crest}/>:<View style={s.crestFallback}><Text style={s.crestInitial}>{String(match.away||'?').trim().slice(0,2).toUpperCase()}</Text></View>}<Text style={s.team}>{displayTeamName(match.away)||'Extérieur'}</Text></View></View>
   <View style={s.probs}><Probability label="1" value={effective1x2(match)[0]} displayValue={pct1x2(effective1x2(match),0)} active={!!winningOutcome(match)?.['1']}/><Probability label="N" value={effective1x2(match)[1]} displayValue={pct1x2(effective1x2(match),1)} active={!!winningOutcome(match)?.N}/><Probability label="2" value={effective1x2(match)[2]} displayValue={pct1x2(effective1x2(match),2)} active={!!winningOutcome(match)?.['2']}/></View>
   {!!match.r&&<View style={{marginTop:14,backgroundColor:predictionCorrect(match)===true?'#123D08':predictionCorrect(match)===false?'#45101D':palette.surface,borderWidth:1,borderColor:predictionCorrect(match)===true?'#39FF14':predictionCorrect(match)===false?'#FF1744':palette.border,borderRadius:10,paddingHorizontal:12,paddingVertical:11}}><Text style={{color:predictionCorrect(match)===true?'#39FF14':predictionCorrect(match)===false?'#FF4D6D':palette.muted,fontSize:13,fontWeight:'900',textAlign:'center',letterSpacing:0.5}}>{predictionCorrect(match)===null?'◷ PRONO NON ÉVALUÉ':predictionCorrect(match)?'✓ PRONO CORRECT':'✕ PRONO FAUX'}</Text></View>}
