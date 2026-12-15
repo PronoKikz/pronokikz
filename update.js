@@ -509,10 +509,11 @@ function applyExperts(m){
   const toDate=off(45).toISOString().slice(0,10).replace(/-/g,'');
   const cups=[
    {slug:'ger.dfb_pokal',prefix:'dfb-espn-',name:'Coupe d’Allemagne'},
-   {slug:'ita.coppa_italia',prefix:'citi-espn-',name:'Coupe d’Italie'}
+   {slug:'ita.coppa_italia',prefix:'citi-espn-',name:'Coupe d’Italie'},
+   {slug:'esp.copa_del_rey',prefix:'cdr-espn-',name:'Coupe du Roi (Espagne)'}
   ];
   const domesticData={};
-  for(const [slug,leagueCode] of [['ger.dfb_pokal','BL1'],['ita.coppa_italia','SA']]){
+  for(const [slug,leagueCode] of [['ger.dfb_pokal','BL1'],['ita.coppa_italia','SA'],['esp.copa_del_rey','PD']]){
    try{
     const response=await get('/competitions/'+leagueCode+'/matches?status=FINISHED');
     const form={},logos={};let totalGoals=0,totalWeight=0;
@@ -535,11 +536,20 @@ function applyExperts(m){
    }catch(e){console.log('Forme domestique '+leagueCode+' indisponible : '+e.message);domesticData[slug]={form:{},logos:{},avgGoals:2.7}}
   }
   for(const cup of cups){
-   const url='https://site.api.espn.com/apis/site/v2/sports/soccer/'+cup.slug+'/scoreboard?dates='+fromDate+'-'+toDate;
-   const response=await fetch(url,{headers:{'Accept':'application/json'}});
-   const json=response.ok?await response.json():{};
-   if(!response.ok)console.warn('ESPN coupe indisponible ('+cup.slug+', HTTP '+response.status+') : utilisation du calendrier de secours.');
-   const events=Array.isArray(json.events)?json.events:[];
+   let events=[];
+   // ESPN ne renvoie pas toujours les coupes avec une plage de dates : interroger
+   // chaque journée séparément pour la Copa del Rey.
+   const queryDates=cup.slug==='esp.copa_del_rey'
+    ?Array.from({length:46},(_,i)=>day(off(i)).replace(/-/g,''))
+    :[fromDate+'-'+toDate];
+   for(const dates of queryDates){
+    try{
+     const response=await fetch('https://site.api.espn.com/apis/site/v2/sports/soccer/'+cup.slug+'/scoreboard?dates='+dates,{headers:{'Accept':'application/json'}});
+     if(!response.ok)throw new Error('HTTP '+response.status);
+     const json=await response.json();events.push(...(Array.isArray(json.events)?json.events:[]));
+    }catch(err){if(cup.slug!=='esp.copa_del_rey'||dates===queryDates[0])console.warn('ESPN coupe indisponible ('+cup.slug+', '+dates+') : '+err.message)}
+   }
+   events=[...new Map(events.map(e=>[String(e.id),e])).values()];
    const parsed=events.map(e=>{
     const comp=(e.competitions||[])[0],teams=comp&&comp.competitors||[];
     const home=teams.find(t=>t.homeAway==='home'),away=teams.find(t=>t.homeAway==='away');
@@ -566,6 +576,17 @@ function applyExperts(m){
      ['2026-12-03','20:00','Juventus','Sassuolo'],['2026-12-15','20:00','Bologna','Palermo'],
      ['2026-12-16','20:00','Napoli','Fiorentina'],['2027-01-12','20:00','Roma','Hellas Verona'],
      ['2027-01-13','20:00','Milan','Monza'],['2027-01-26','20:00','Atalanta','Udinese']
+    ],
+    'esp.copa_del_rey':[
+     ['2026-12-15','19:00','CE Europa','Málaga CF'],['2026-12-15','19:00','Zamora CF','Real Betis'],
+     ['2026-12-15','21:00','FC Cartagena','Sevilla FC'],['2026-12-15','21:00','Antequera CF','Villarreal CF'],
+     ['2026-12-15','21:00','Real Zaragoza','FC Barcelona'],
+     ['2026-12-16','19:00','CD Castellón','Albacete Balompié'],['2026-12-16','19:00','Girona FC','Deportivo Alavés'],
+     ['2026-12-16','19:00','Reus FC Reddis','Real Sociedad'],['2026-12-16','21:00','UE Sant Andreu','Valencia CF'],
+     ['2026-12-16','21:00','CD Mirandés','RC Deportivo'],['2026-12-16','21:00','CF Rayo Majadahonda','CA Osasuna'],
+     ['2026-12-16','21:00','Arosa SC','Club Atlético de Madrid'],
+     ['2026-12-17','19:00','Cádiz CF','Real Sporting de Gijón'],
+     ['2026-12-17','21:00','Granada CF','Athletic Club'],['2026-12-17','21:00','Real Ávila CF','Real Madrid CF']
     ]
    }[cup.slug]||[];
    for(const [date,time,homeName,awayName] of fallback){
@@ -583,7 +604,12 @@ function applyExperts(m){
    let cupOdds=[];if(OD){try{cupOdds=await oddsFor(cup.slug)}catch(err){console.log('Cotes '+cup.name+' indisponibles : '+err.message)}}
    const form={...domestic.form};let goals=domestic.avgGoals*2,teamGames=2;
    const teamStat=name=>form[nz(name)]||(form[nz(name)]={gf:0,ga:0,n:0});
-   const knownCupLogos={'bayern munchen':'https://crests.football-data.org/5.png','hertha bsc':'https://crests.football-data.org/9.png','sv darmstadt 98':'https://crests.football-data.org/99.png'};
+   const knownCupLogos={'bayern munchen':'https://crests.football-data.org/5.png','hertha bsc':'https://crests.football-data.org/9.png','sv darmstadt 98':'https://crests.football-data.org/99.png',
+     'real betis':'https://crests.football-data.org/90.png','sevilla fc':'https://crests.football-data.org/559.png','villarreal cf':'https://crests.football-data.org/94.png',
+     'fc barcelona':'https://crests.football-data.org/81.png','real sociedad':'https://crests.football-data.org/92.png','girona fc':'https://crests.football-data.org/298.png',
+     'deportivo alaves':'https://crests.football-data.org/263.png','valencia cf':'https://crests.football-data.org/95.png','ca osasuna':'https://crests.football-data.org/79.png',
+     'club atletico de madrid':'https://crests.football-data.org/78.png','athletic club':'https://crests.football-data.org/77.png','real madrid cf':'https://crests.football-data.org/86.png',
+     'granada cf':'https://crests.football-data.org/83.png','cadiz cf':'https://crests.football-data.org/264.png'};
    const logoFor=name=>domestic.logos[nz(name)]||Object.entries(domestic.logos).find(([k])=>nz(k)===nz(name)||nz(k).includes(nz(name))||nz(name).includes(nz(k)))?.[1]||knownCupLogos[nz(name)]||'';
    completed.forEach(e=>{
     const h=teamStat(e.homeName),a=teamStat(e.awayName);
