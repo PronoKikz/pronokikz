@@ -513,7 +513,8 @@ function applyExperts(m){
   const cups=[
    {slug:'ger.dfb_pokal',prefix:'dfb-espn-',name:'Coupe d’Allemagne'},
    {slug:'ita.coppa_italia',prefix:'citi-espn-',name:'Coupe d’Italie'},
-   {slug:'esp.copa_del_rey',prefix:'cdr-espn-',name:'Coupe du Roi (Espagne)'}
+   {slug:'esp.copa_del_rey',prefix:'cdr-espn-',name:'Coupe du Roi (Espagne)'},
+   {slug:'eng.league_cup',prefix:'eflc-espn-',name:'Coupe de la Ligue anglaise (EFL Cup)'}
   ];
   const domesticData={};
   const espnTeamLogos={};
@@ -575,6 +576,7 @@ function applyExperts(m){
     return {event:e,home,away,done,hs,as,date:new Date(e.date),liveStatus,liveMinute:mm?Number(mm[1]):null,
      homeName:home.team.displayName||home.team.name||'Domicile',awayName:away.team.displayName||away.team.name||'Extérieur'};
    }).filter(e=>e&&Number.isFinite(e.date.getTime()));
+   parsed.forEach(e=>{if(e.home.team.logo)[e.homeName].forEach?.(()=>{});if(e.home.team.logo)espnTeamLogos[nz(e.homeName)]=e.home.team.logo;if(e.away.team.logo)espnTeamLogos[nz(e.awayName)]=e.away.team.logo});
    // Secours calendrier officiel : certains flux ESPN ne renvoient pas les journées futures
    // lorsqu'on demande une plage de dates. On complète uniquement les affiches vérifiées.
    const fallback={
@@ -614,7 +616,7 @@ function applyExperts(m){
    }
    const completed=parsed.filter(e=>e.done&&Number.isFinite(e.hs)&&Number.isFinite(e.as));
    const domestic=domesticData[cup.slug]||{form:{},logos:{},avgGoals:2.7};
-   let cupOdds=[];if(OD){try{cupOdds=await oddsFor(cup.slug)}catch(err){console.log('Cotes '+cup.name+' indisponibles : '+err.message)}}
+   let cupOdds=[];if(OD&&cup.slug!=='eng.league_cup'){try{cupOdds=await oddsFor(cup.slug)}catch(err){console.log('Cotes '+cup.name+' indisponibles : '+err.message)}}
    const form={...domestic.form};let goals=domestic.avgGoals*2,teamGames=2;
    const teamStat=name=>form[nz(name)]||Object.entries(form).find(([key])=>same(key,name))?.[1]||(form[nz(name)]={gf:0,ga:0,n:0});
    const knownCupLogos={'bayern munchen':'https://crests.football-data.org/5.png','hertha bsc':'https://crests.football-data.org/9.png','sv darmstadt 98':'https://crests.football-data.org/99.png',
