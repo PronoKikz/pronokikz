@@ -576,7 +576,7 @@ function applyExperts(m){
     return {event:e,home,away,done,hs,as,date:new Date(e.date),liveStatus,liveMinute:mm?Number(mm[1]):null,
      homeName:home.team.displayName||home.team.name||'Domicile',awayName:away.team.displayName||away.team.name||'Extérieur'};
    }).filter(e=>e&&Number.isFinite(e.date.getTime()));
-   parsed.forEach(e=>{if(e.home.team.logo)[e.homeName].forEach?.(()=>{});if(e.home.team.logo)espnTeamLogos[nz(e.homeName)]=e.home.team.logo;if(e.away.team.logo)espnTeamLogos[nz(e.awayName)]=e.away.team.logo});
+   parsed.forEach(e=>{if(e.home.team.logo)espnTeamLogos[nz(e.homeName)]=e.home.team.logo;if(e.away.team.logo)espnTeamLogos[nz(e.awayName)]=e.away.team.logo});
    // Secours calendrier officiel : certains flux ESPN ne renvoient pas les journées futures
    // lorsqu'on demande une plage de dates. On complète uniquement les affiches vérifiées.
    const fallback={
