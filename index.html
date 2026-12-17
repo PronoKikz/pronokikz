@@ -94,7 +94,9 @@ function whyPick(m){if(m.aiWhy)return m.aiWhy+(m.aiRisk?' Risque identifié : '+
  return out+(extra.length?' '+extra.join(' '):'');
 }
 if(typeof EXTRA!=='undefined')EXTRA.forEach(x=>{if(!M.some(m=>m.id===x.id))M.push(x)});
-M.forEach(m=>{m.d=m.d||TD;if(m.expertManual||m.expertAdjusted||m.sv&&(m.lock||m.r||m.d<TD))return;const e=EX.find(x=>(nz(m.home).includes(x.h)||x.h.includes(nz(m.home)))&&(nz(m.away).includes(x.a)||x.a.includes(nz(m.away))));
+M.forEach(m=>{m.d=m.d||TD;const e=EX.find(x=>(nz(m.home).includes(x.h)||x.h.includes(nz(m.home)))&&(nz(m.away).includes(x.a)||x.a.includes(nz(m.away))));
+ if(e&&Array.isArray(e.p)&&e.p.length===3&&e.p.every(v=>Number.isFinite(v)&&v>=0)){[m.p1,m.pN,m.p2]=e.p;m.expertManual=true;m.expertAdjusted=true;}
+ if(m.expertManual||m.expertAdjusted||m.sv&&(m.lock||m.r||m.d<TD)){if(e){m.fin=e.fin||m.fin;m.ex=e.ex||m.ex;}return;}
  if(e&&e.aj){const k=Math.max(-.2,Math.min(.2,e.aj*.1));m.p1=Math.max(.02,m.p1+k);m.p2=Math.max(.02,m.p2-k);const t=m.p1+m.pN+m.p2;m.p1/=t;m.pN/=t;m.p2/=t}
  m.fin=(e&&e.fin)||m.aiFin||chooseResult(m);m.ex=(e&&e.ex)||m.ex||'';m.bt=(e&&e.bt)||m.bt||''});
 const pick=m=>[m.fin,pf(m,m.fin)];
