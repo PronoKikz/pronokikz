@@ -457,6 +457,8 @@ $('auditBtn').onclick=async()=>{
   if(!match)throw new Error('Format des données non reconnu.');
   const latest=JSON.parse(match[1]);if(!Array.isArray(latest))throw new Error('Liste des matchs invalide.');
   const today=latest.filter(m=>m.d===TD&&!m.r&&!m.lock);
+  M.splice(0,M.length,...latest);
+  M.forEach(m=>{const e=EX.find(x=>(nz(m.home).includes(x.h)||x.h.includes(nz(m.home)))&&(nz(m.away).includes(x.a)||x.a.includes(nz(m.away))));if(e&&Array.isArray(e.p)&&e.p.length===3&&e.p.every(v=>Number.isFinite(v)&&v>=0)){[m.p1,m.pN,m.p2]=e.p;m.expertManual=true;m.expertAdjusted=true;m.fin=e.fin||m.fin;m.ex=e.ex||m.ex;}});
   const fresh=today.filter(m=>{const t=Date.parse(m.mkOddsAt||'');const age=Date.now()-t;return Number.isFinite(t)&&age>=-300000&&age<=24*60*60*1000&&Array.isArray(m.mkp)&&m.mkp.length===3&&m.mkp.every(v=>Number.isFinite(v)&&v>0)});
   let corrected=0,blended=0;
   latest.forEach(m=>{
@@ -481,8 +483,6 @@ $('auditBtn').onclick=async()=>{
    blended++;
   });
   const missing=today.filter(m=>!fresh.some(x=>String(x.id)===String(m.id)));
-  M.splice(0,M.length,...latest);
-  M.forEach(m=>{const e=EX.find(x=>(nz(m.home).includes(x.h)||x.h.includes(nz(m.home)))&&(nz(m.away).includes(x.a)||x.a.includes(nz(m.away))));if(e&&Array.isArray(e.p)&&e.p.length===3&&e.p.every(v=>Number.isFinite(v)&&v>=0)){[m.p1,m.pN,m.p2]=e.p;m.expertManual=true;m.expertAdjusted=true;m.fin=e.fin||m.fin;m.ex=e.ex||m.ex;}});
   stats();render();
   const missingNames=missing.slice(0,4).map(m=>nm(m)).join(' ; ');
   $('auditStatus').textContent='Contrôle terminé : '+today.length+' match(s) à venir ; '+fresh.length+' avec cotes 1N2 récentes ; '+blended+' probabilités recalculées (60 % marché / 40 % moteur) ; '+corrected+' pronostics ajustés ; '+missing.length+' sans cotes récentes.'+(missing.length?' À surveiller : '+missingNames+(missing.length>4?'…':'')+'.':'');
