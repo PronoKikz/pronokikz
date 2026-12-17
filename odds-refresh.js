@@ -29,6 +29,7 @@ const due = matches.filter(m => {
   if (mins < 0 || mins > 24*60) return false;
   const interval = mins <= 15 ? 5*60000 : mins <= 120 ? 15*60000 : 30*60000;
   const last = Date.parse(m.marketCheckedAt || m.mkOddsAt || '');
+  if (process.env.FORCE_ODDS_REFRESH === '1') return true;
   return !Number.isFinite(last) || now-last >= interval-30000;
 });
 if (!due.length) { console.log('Aucun match dans la fenêtre de 24 h nécessitant une actualisation des cotes.'); process.exit(0); }
