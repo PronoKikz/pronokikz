@@ -90,7 +90,7 @@ for (const m of due) {
   }
   // Une cote ne peut influencer le modèle que si son horodatage est vérifiable
   // et strictement antérieur au coup d'envoi réel du match.
-  const kickoffAt=Date.parse(m.kickoffAt||'');
+  const kickoffAt=Date.parse(m.kickoffAt||(m.d&&m.h?(m.d+'T'+m.h+':00+01:00') : ''));
   const oddsAt=parseOddsTimestamp(ev.oddsAt);
   if(!Number.isFinite(kickoffAt)||!oddsAt||oddsAt>=kickoffAt||oddsAt>Date.now()+5*60*1000) {
     m.marketStatus='unverified-time';
