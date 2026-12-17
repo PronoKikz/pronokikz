@@ -8,10 +8,17 @@ on:
       - main
     paths:
       - 'odds-refresh.js'
+      - 'apifootball-odds.js'
       - '.github/workflows/odds-refresh.yml'
   schedule:
     - cron: '*/5 * * * *'
   workflow_dispatch:
+    inputs:
+      force:
+        description: 'Forcer une nouvelle vérification des matchs à venir'
+        required: false
+        type: boolean
+        default: true
 permissions:
   contents: write
 jobs:
@@ -26,6 +33,7 @@ jobs:
         run: node odds-refresh.js
         env:
           APIFOOTBALL_API_KEY: ${{ secrets.APIFOOTBALL_API_KEY }}
+          FORCE_ODDS_REFRESH: ${{ github.event_name == 'push' && '1' || (inputs.force && '1' || '0') }}
       - name: Enregistrer les nouvelles cotes
         run: |
           git config user.name "prono-bot"
