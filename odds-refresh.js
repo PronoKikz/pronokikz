@@ -24,19 +24,34 @@ function findOddsMatch(events,home,away) {
 }
 
 // Second source: FootballOddsAPI (demo fallback is delayed by 15 minutes).
+function parseOddsTimestamp(value) {
+  if (typeof value === 'number' || (typeof value === 'string' && /^\\d+(\\.\\d+)?$/.test(value.trim()))) {
+    let n=Number(value);
+    if (!Number.isFinite(n) || n<=0) return null;
+    if (n>1e12) n/=1000; // millisecondes Unix
+    return n*1000;
+  }
+  const parsed=Date.parse(value);
+  return Number.isFinite(parsed)?parsed:null;
+}
 async function fetchFootballOddsApi() {
   const key=process.env.FOOTBALLODDS_API_KEY||'demo';
   const res=await fetch('https://footballoddsapi.com/v1/odds',{headers:{'X-Api-Key':key,Accept:'application/json'}});
   if(!res.ok) throw new Error('FootballOddsAPI HTTP '+res.status);
   const data=await res.json();
   if(!Array.isArray(data.fixtures)) throw new Error('FootballOddsAPI: réponse fixtures invalide');
+  const now=Date.now();
   return data.fixtures.filter(f=>f.status==='prematch').map(f=>{
-    const rows=Object.values(f.odds||{}).map(v=>({v,updated:Number(v.updated)||0})).filter(x=>Array.isArray(x.v['1x2'])&&x.v['1x2'].length===3&&x.v['1x2'].every(o=>Number.isFinite(o)&&o>1));
+    const kickoff=parseOddsTimestamp(f.kickoff);
+    if(!kickoff || kickoff<=now) return null;
+    const rows=Object.values(f.odds||{}).map(v=>({v,updated:parseOddsTimestamp(v.updated)}))
+      .filter(x=>x.updated && x.updated<=now+5*60*1000 && x.updated<kickoff &&
+        Array.isArray(x.v['1x2'])&&x.v['1x2'].length===3&&x.v['1x2'].every(o=>Number.isFinite(o)&&o>1));
     if(!rows.length)return null;
     const probs=[0,0,0];
     for(const row of rows){const inv=row.v['1x2'].map(o=>1/o),sum=inv.reduce((a,b)=>a+b,0);inv.forEach((v,i)=>probs[i]+=v/sum);}
     const p=probs.map(v=>v/rows.length);
-    return {h:f.home,a:f.away,p,oddsAt:new Date(Math.max(...rows.map(x=>x.updated))*1000).toISOString(),source:'FootballOddsAPI',feeds:rows.length};
+    return {h:f.home,a:f.away,p,oddsAt:new Date(Math.max(...rows.map(x=>x.updated))).toISOString(),source:'FootballOddsAPI',feeds:rows.length,kickoffAt:new Date(kickoff).toISOString()};
   }).filter(Boolean);
 }
 
@@ -73,6 +88,17 @@ for (const m of due) {
     console.log('Aucune correspondance de cotes : '+m.home+' - '+m.away+' ('+m.lg+')');
     continue;
   }
+  // Une cote ne peut influencer le modèle que si son horodatage est vérifiable
+  // et strictement antérieur au coup d'envoi réel du match.
+  const kickoffAt=Date.parse(m.kickoffAt||'');
+  const oddsAt=parseOddsTimestamp(ev.oddsAt);
+  if(!Number.isFinite(kickoffAt)||!oddsAt||oddsAt>=kickoffAt||oddsAt>Date.now()+5*60*1000) {
+    m.marketStatus='unverified-time';
+    delete m.mkOddsAt; delete m.mk; delete m.mkp; delete m.marketP;
+    console.log('Cotes ignorées (horodatage non vérifiable ou postérieur au coup d’envoi) : '+m.home+' - '+m.away);
+    unmatched++;
+    continue;
+  }
   m.mkOdds=ev.quotes||null;
   m.marketSource=ev.source||'APIFootball';
   m.marketFeeds=ev.feeds||null;
@@ -84,7 +110,7 @@ for (const m of due) {
       const market=ev.p.map(x=>x/marketTotal);
       const probs=model.map((x,i)=>0.35*x/total+0.65*market[i]);
       const sum=probs.reduce((a,x)=>a+x,0),final=probs.map(x=>Math.round(x/sum*1000)/1000);
-      m.mk=1; m.mkOddsAt=ev.oddsAt||new Date().toISOString();
+      m.mk=1; m.mkOddsAt=new Date(oddsAt).toISOString();
       m.mkp=market.map(x=>Math.round(x*1000)/1000);
       m.b0=final; [m.p1,m.pN,m.p2]=final;
       m.marketStatus='matched'; m.marketP=m.mkp;
