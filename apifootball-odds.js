@@ -40,6 +40,7 @@ async function fetchOdds(key){
   result.push({h:f.match_hometeam_name,a:f.match_awayteam_name,p:counts.every(Boolean)?p.map((v,i)=>v/counts[i]):null,o:o25N?o25/o25N:null,btts:bttsN?btts/bttsN:null,quotes:best,hc:f.team_home_badge||'',ac:f.team_away_badge||'',oddsAt:new Date().toISOString(),matchId:id,league:f.league_name,matchDate:f.match_date});
  }
  console.log('APIFootball : '+fixtures.length+' fixtures, '+rows.length+' lignes bookmakers, '+result.filter(e=>Array.isArray(e.p)).length+' matchs avec cotes 1N2 ('+from+' → '+to+').');
+ console.log('Fixtures APIFootball : '+result.map(e=>e.h+' – '+e.a+' ['+e.league+']').join(' | '));
  return result;
 }
 module.exports={fetchOdds};
