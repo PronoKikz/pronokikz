@@ -70,7 +70,6 @@ const EXPERTS=[
 // Corrections 1N2 Conference League du 17/12/2026, basées sur le consensus de marché sans marge.
 {h:"nordsjaelland",a:"kups",p:[0.846,0.102,0.053],fin:"1",ex:"Contrôle marché du 17/12/2026 : probabilités 1N2 recalées sur le consensus de cotes sans marge disponible avant le match. Estimation indicative, à ne pas considérer comme garantie.",bt:""},
 {h:"gent",a:"brann",p:[0.545,0.235,0.22],fin:"1N",ex:"Contrôle marché du 17/12/2026 : probabilités 1N2 recalées sur le consensus de cotes sans marge disponible avant le match. Estimation indicative, à ne pas considérer comme garantie.",bt:""},
-{h:"braga",a:"egnatia",p:[0.776,0.148,0.076],fin:"1",ex:"Contrôle marché du 17/12/2026 : probabilités 1N2 recalées sur le consensus de cotes sans marge disponible avant le match. Estimation indicative, à ne pas considérer comme garantie.",bt:""},
 {h:"interclubdescaldes",a:"agf",p:[0.166,0.207,0.628],fin:"N2",ex:"Contrôle marché du 17/12/2026 : probabilités 1N2 recalées sur le consensus de cotes sans marge disponible avant le match. Estimation indicative, à ne pas considérer comme garantie.",bt:""},
 {h:"ajax",a:"getafe",p:[0.658,0.199,0.143],fin:"1",ex:"Contrôle marché du 17/12/2026 : probabilités 1N2 recalées sur le consensus de cotes sans marge disponible avant le match. Estimation indicative, à ne pas considérer comme garantie.",bt:""},
 {h:"universitateacraiova",a:"copenhagen",p:[0.394,0.28,0.326],fin:"1N",ex:"Contrôle marché du 17/12/2026 : probabilités 1N2 recalées sur le consensus de cotes sans marge disponible avant le match. Estimation indicative, à ne pas considérer comme garantie.",bt:""},
@@ -237,5 +236,6 @@ const EXTRA=[
 "ex": ""
 }
 
-{h:"braga",a:"egnatia",p:[0.78,0.15,0.07],fin:"1",ex:"Réévaluation du 17/12/2026 : le modèle brut sous-évaluait Braga à 39,2 %. Le consensus des cotes 1N2 consultées place Braga autour de 78–81 %. Estimation retenue : 78 % Braga, 15 % nul, 7 % Egnatia. À réviser si les cotes évoluent.",bt:""},
 ];
+
+{id:"uecl-401915614",h:"braga",a:"egnatia",p:[0.78,0.15,0.07],fin:"1",ex:"Correction ciblée du match Braga – Egnatia du 17/12/2026 : l'estimation affichée à 39,2 % provenait du modèle brut. Valeur corrigée à 78 % / 15 % / 7 % ; aucune cote bookmaker récente n'est actuellement associée à cette rencontre.",bt:""},
