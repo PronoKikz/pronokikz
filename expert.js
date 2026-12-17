@@ -217,4 +217,6 @@ const EXTRA=[
 "bt": "",
 "ex": ""
 }
+
+{h:"braga",a:"egnatia",p:[0.78,0.15,0.07],fin:"1",ex:"Réévaluation du 17/12/2026 : le modèle brut sous-évaluait Braga à 39,2 %. Le consensus des cotes 1N2 consultées place Braga autour de 78–81 %. Estimation retenue : 78 % Braga, 15 % nul, 7 % Egnatia. À réviser si les cotes évoluent.",bt:""},
 ];
