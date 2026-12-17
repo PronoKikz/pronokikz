@@ -29,18 +29,19 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version: 22
-      - name: Actualiser les cotes proches du coup d'envoi
-        run: node odds-refresh.js
-        env:
-          APIFOOTBALL_API_KEY: ${{ secrets.APIFOOTBALL_API_KEY }}
-          FORCE_ODDS_REFRESH: ${{ github.event_name == 'push' && '1' || (inputs.force && '1' || '0') }}
-      - name: Enregistrer les nouvelles cotes
+      - name: Actualiser les cotes et enregistrer sans conflit
         run: |
+          # Repartir de la dernière version pour ne jamais écraser une génération concurrente.
+          git fetch origin main
+          git reset --hard origin/main
+          node odds-refresh.js
           git config user.name "prono-bot"
           git config user.email "bot@users.noreply.github.com"
           git add data.json data.js
           if ! git diff --cached --quiet; then
             git commit -m "Actualisation des cotes bookmakers"
-            git pull --rebase origin main
-            git push
+            git push origin HEAD:main
           fi
+        env:
+          APIFOOTBALL_API_KEY: ${{ secrets.APIFOOTBALL_API_KEY }}
+          FORCE_ODDS_REFRESH: ${{ github.event_name == 'push' && '1' || (inputs.force && '1' || '0') }}
