@@ -252,7 +252,11 @@ function card(m){const [k,pk]=pick(m),c=chk(m),o25p=marketAwareOver25(m),sc=(m.s
  e.appendChild(h('div','row3',null,add(X(k),'x2',k,pk,'Résultat '+X(k)),add('BTTS '+(m.btts>=.5?'oui':'non'),'btts',m.btts>=.5?'oui':'non',Math.max(m.btts,1-m.btts),'BTTS '+(m.btts>=.5?'oui':'non')),m.o25!=null?add(o25p>=.5?'+2,5':'-2,5','o25',o25p>=.5?'plus':'moins',Math.max(o25p,1-o25p),(o25p>=.5?'+2,5':'-2,5')+' buts'):h('div',null,'')));
  if(m.scs)e.appendChild(h('p','ia','🎯 Scores probables : '+m.scs.map(([x,p])=>x+' ('+pc(p)+')').join(' · ')));
  if(m.aiWhy)e.appendChild(h('p','ia','🧠 Mon analyse · confiance '+(m.aiConfidence||'–')+'/100 : '+m.aiWhy+(m.aiRisk?' Risque : '+m.aiRisk:'')));
- if(m.mk)e.appendChild(h('p','ia','💹 Probabilités 70 % marché bookmakers / 30 % modèle statistique'+(vb?' · écart favorable détecté sur au moins un résultat (💎 Value)':'')));
+ if(m.mk||m.auditMarketBlend){
+  const q=m.mkOdds&&m.mkOdds.h2h,fmtOdd=x=>x&&Number.isFinite(x.price)?Number(x.price).toFixed(2).replace('.',','):'–';
+  e.appendChild(h('p','ia','💹 Probabilités recalculées : 60 % consensus des cotes bookmakers / 40 % moteur statistique'+(vb?' · écart favorable détecté sur au moins un résultat (💎 Value)':'')));
+  if(q)e.appendChild(h('p','ia','🎯 Cotes 1N2 observées : 1 '+fmtOdd(q.home)+' ('+(q.home&&q.home.bookmaker||'bookmaker')+') · N '+fmtOdd(q.draw)+' ('+(q.draw&&q.draw.bookmaker||'bookmaker')+') · 2 '+fmtOdd(q.away)+' ('+(q.away&&q.away.bookmaker||'bookmaker')+')'+(m.mkOddsAt?' · relevé '+new Date(m.mkOddsAt).toLocaleString('fr-FR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'')));
+ }
  if(m.fm)e.appendChild(h('p','ia','📈 Forme (5 / 10 derniers) : '+m.fm[0]+(m.f10?' / '+m.f10[0]:'')+' pts – '+m.fm[1]+(m.f10?' / '+m.f10[1]:'')+' pts'));
  if(m.hh&&m.hh[0]+m.hh[1]+m.hh[2]>0)e.appendChild(h('p','ia','🤝 Confrontations directes : '+m.hh[0]+' V · '+m.hh[1]+' N · '+m.hh[2]+' D pour '+m.home));
  if(m.pt)e.appendChild(h('p','ia','🔒 Prono enregistré le '+new Date(m.pt).toLocaleString('fr-FR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})+(m.lock?' · figé depuis le coup d’envoi, jamais modifié':' · il sera figé au coup d’envoi')));
