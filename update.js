@@ -720,7 +720,7 @@ function applyExperts(m){
     if(marketEvent){
      if(marketEvent.hc&&!m.hc)m.hc=marketEvent.hc;
      if(marketEvent.ac&&!m.ac)m.ac=marketEvent.ac;
-     if(Array.isArray(marketEvent.p))m=blendMarketOdds(m,marketEvent,MARKET_WEIGHT);
+     if(Array.isArray(marketEvent.p))m=blendMarketOdds(m,marketEvent,cup.name==='Coupe de France'?.85:MARKET_WEIGHT);
     }
     out.push(m);seen.add(id);added++;
    }
