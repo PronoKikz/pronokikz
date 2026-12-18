@@ -22,7 +22,7 @@ const THEME_OPTIONS: {id:ThemeName;label:string;icon:string;hint:string}[] = [
 // Les données sont publiées automatiquement sur GitHub : aucun serveur sur le PC n'est nécessaire.
 const DATA_URL = 'https://raw.githubusercontent.com/PronoKikz/pronokikz/main/data.json';
 
-type Match = { id: string | number; lg?: string; home?: string; away?: string; d?: string; h?: string; hc?: string; ac?: string; liveStatus?:string; liveMinute?:number|null; liveAdded?:number|null; liveScore?:number[]|null; liveUpdatedAt?:string; p1?: number; pN?: number; p2?: number; mkp?: number[]; raw?: {p1?:number;pN?:number;p2?:number}; btts?: number; o25?: number; mkOdds?: {h2h?:{home?:{price:number;bookmaker:string};draw?:{price:number;bookmaker:string};away?:{price:number;bookmaker:string}};totals?:{over25?:{price:number;bookmaker:string};under25?:{price:number;bookmaker:string}};btts?:{yes?:{price:number;bookmaker:string};no?:{price:number;bookmaker:string}}} | null; mkOddsAt?: string; r?: number[] | null; ia?: string; bt?: string; ex?: string; fin?: string; expertManual?: boolean; expertAdjusted?: boolean; lock?:boolean };
+type Match = { id: string | number; lg?: string; home?: string; away?: string; d?: string; h?: string; hc?: string; ac?: string; liveStatus?:string; liveMinute?:number|null; liveAdded?:number|null; liveScore?:number[]|null; liveUpdatedAt?:string; p1?: number; pN?: number; p2?: number; mkp?: number[]; raw?: {p1?:number;pN?:number;p2?:number}; expertP?: number[]; btts?: number; o25?: number; mkOdds?: {h2h?:{home?:{price:number;bookmaker:string};draw?:{price:number;bookmaker:string};away?:{price:number;bookmaker:string}};totals?:{over25?:{price:number;bookmaker:string};under25?:{price:number;bookmaker:string}};btts?:{yes?:{price:number;bookmaker:string};no?:{price:number;bookmaker:string}}} | null; mkOddsAt?: string; r?: number[] | null; ia?: string; bt?: string; ex?: string; fin?: string; expertManual?: boolean; expertAdjusted?: boolean; lock?:boolean };
 type Stats = { total: number; upcoming: number; finished: number; evaluated: number; correct: number; accuracy: number | null };
 type ProbabilityStats = { matches:number; accuracy:number|null; brier:number|null; logLoss:number|null };
 type ComparisonStats = { matches:number; modelAccuracy:number|null; modelBrier:number|null; modelLogLoss:number|null; marketAccuracy:number|null; marketBrier:number|null; marketLogLoss:number|null };
@@ -41,13 +41,13 @@ const deduplicateMatches = (items: Match[]) => {
 };
 // Empêche l'affichage d'un prono 1/N/2 qui contredit les probabilités visibles.
 const normalizePrediction = (m:Match):Match => {
- if(m.expertManual||m.expertAdjusted)return m;
- const p=[m.p1,m.pN,m.p2];
- if(p.some(v=>typeof v!=='number'||!Number.isFinite(v)||v<0)||Math.abs(p.reduce((a,v)=>a+(v||0),0)-1)>.03)return m;
- const ranked=[['1',p[0] as number],['N',p[1] as number],['2',p[2] as number]].sort((a,b)=>b[1]-a[1]);
- const doubles=[['1N',(p[0]||0)+(p[1]||0)],['N2',(p[1]||0)+(p[2]||0)],['12',(p[0]||0)+(p[2]||0)]].sort((a,b)=>b[1]-a[1]);
+ if(m.lock||m.r)return m;
+ const p=effective1x2(m);
+ if(p.some(v=>!Number.isFinite(v)||v<0)||Math.abs(p.reduce((a,v)=>a+v,0)-1)>.03)return m;
+ const ranked:[string,number][]=[['1',p[0]],['N',p[1]],['2',p[2]]].sort((a,b)=>b[1]-a[1]);
+ const doubles:[string,number][]=[['1N',p[0]+p[1]],['N2',p[1]+p[2]],['12',p[0]+p[2]]].sort((a,b)=>b[1]-a[1]);
  const expected=(ranked[0][0]==='1'||ranked[0][0]==='2')&&ranked[0][1]>=.56&&ranked[0][1]-ranked[1][1]>=.12?ranked[0][0]:ranked[0][0]==='N'&&ranked[0][1]>=.55?'N':doubles[0][0];
- return m.fin===expected?m:{...m,fin:expected as string};
+ return m.fin===expected?m:{...m,fin:expected};
 };
 const pct = (n?: number) => n == null ? '—' : Math.round(n * 100) + '%';
 const pct1x2 = (values:[number,number,number], index:number) => {
@@ -94,12 +94,13 @@ const displayMatchName = (name?:string) => name ? name.split(' – ').map(displa
 
 const hasFreshMarketOdds = (m: Match, maxAgeHours = 24): boolean => { const stamp=m.mkOddsAt?Date.parse(m.mkOddsAt):NaN; const age=Date.now()-stamp; return Number.isFinite(stamp)&&age>=-5*60*1000&&age<=maxAgeHours*60*60*1000; };
 const effective1x2 = (m: Match): [number,number,number] => {
- const rawModel:[number,number,number]=[m.p1??0,m.pN??0,m.p2??0],modelSum=rawModel.reduce((a,b)=>a+b,0);
- if(!modelSum||rawModel.some(v=>!Number.isFinite(v)||v<0))return rawModel;
- const model=rawModel.map(v=>v/modelSum) as [number,number,number];
- if(m.expertManual||m.expertAdjusted||!hasFreshMarketOdds(m))return model;
+ const source=m.expertP&&m.expertP.length===3?m.expertP:(m.expertManual||m.expertAdjusted?[m.p1??0,m.pN??0,m.p2??0]:m.raw&&[m.raw.p1,m.raw.pN,m.raw.p2].every(Number.isFinite)?[m.raw.p1!,m.raw.pN!,m.raw.p2!]:[m.p1??0,m.pN??0,m.p2??0]);
+ const modelSum=source.reduce((a,b)=>a+b,0);
+ if(!modelSum||source.some(v=>!Number.isFinite(v)||v<0))return source as [number,number,number];
+ const model=source.map(v=>v/modelSum) as [number,number,number];
+ if(!hasFreshMarketOdds(m))return model;
  let market:number[]|null=null;
- if(m.mkp?.length===3&&m.mkp.every(v=>Number.isFinite(v)&&v>0)){const z=m.mkp.reduce((a,b)=>a+b,0);market=m.mkp.map(v=>v/z);}
+ if(m.mkp?.length===3&&m.mkp.every(v=>Number.isFinite(v)&&v>=0)){const z=m.mkp.reduce((a,b)=>a+b,0);if(z>0)market=m.mkp.map(v=>v/z);}
  else {const q=m.mkOdds?.h2h,prices=[q?.home?.price,q?.draw?.price,q?.away?.price];if(prices.every(v=>Number.isFinite(v)&&v!>1)){const implied=prices.map(v=>1/(v as number)),z=implied.reduce((a,b)=>a+b,0);if(z>0)market=implied.map(v=>v/z);}}
  if(!market)return model;
  const blended=model.map((v,i)=>.30*v+.70*market![i]),z=blended.reduce((a,b)=>a+b,0);
@@ -108,7 +109,7 @@ const effective1x2 = (m: Match): [number,number,number] => {
 
 // Recalibre uniquement les pronostics non verrouillés avec des cotes 1N2 récentes (24 h max).
 const recalibrateFromFreshMarket = (m:Match):Match => {
- if(m.expertManual||m.expertAdjusted||m.lock||Array.isArray(m.r)||!hasFreshMarketOdds(m))return m;
+ if(m.lock||Array.isArray(m.r)||!hasFreshMarketOdds(m))return m;
  const p=effective1x2(m);if(p.length!==3||p.some(v=>!Number.isFinite(v)||v<0))return m;
  const ranked:[string,number][]=[['1',p[0]],['N',p[1]],['2',p[2]]].sort((a,b)=>b[1]-a[1]);
  const doubles:[string,number][]=[['1N',p[0]+p[1]],['N2',p[1]+p[2]],['12',p[0]+p[2]]].sort((a,b)=>b[1]-a[1]);
