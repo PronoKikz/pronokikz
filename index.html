@@ -53,13 +53,13 @@ h2{font-size:13px;color:var(--gold);text-transform:uppercase;letter-spacing:.06e
 <h1>⚽ Pronos <span>du jour</span></h1>
 <p class="mu" id="d"></p>
 <button class="rf" onclick="location.reload()">🔄 Actualiser</button>
-<button class="rf" id="auditBtn" style="background:#38bdf8">🔎 Vérifier et corriger les pronostics</button>
+<button class="rf" id="auditBtn" style="background:#38bdf8">🔎 Vérifier tous les matchs et corriger</button>
 <p class="mu" id="auditStatus" aria-live="polite"></p>
 <div id="stats"></div><div class="tabs" id="tabs"></div><div class="tabs" id="vtabs"></div><div class="flt" id="flt"></div><div id="app"></div>
 <p class="mu">Estimations indicatives, sans garantie de gain. Jouer comporte des risques : endettement, isolement… Réservé aux +18 ans. Aide : 09 74 75 13 13.</p>
 </main>
 <script>
-if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js?v=6',{updateViaCache:'none'});
+if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js?v=7',{updateViaCache:'none'});
 const $=id=>document.getElementById(id),A=$('app');
 const h=(t,c,x,...k)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;k.forEach(n=>n&&e.appendChild(n));return e};
 const TEAM_FR={
@@ -460,15 +460,15 @@ $('auditBtn').onclick=async()=>{
   const source=await response.text(),match=source.match(/const M=(\[[\s\S]*?\]);/);
   if(!match)throw new Error('Format des données non reconnu.');
   const latest=JSON.parse(match[1]);if(!Array.isArray(latest))throw new Error('Liste des matchs invalide.');
-  const today=latest.filter(m=>m.d===TD&&!m.r&&!m.lock);
+  const upcoming=latest.filter(m=>m.d>=TD&&!m.r&&!m.lock);
   M.splice(0,M.length,...latest);
   M.forEach(m=>{const e=EX.find(x=>(x.id&&String(x.id)===String(m.id))||((nz(m.home).includes(x.h)||x.h.includes(nz(m.home)))&&(nz(m.away).includes(x.a)||x.a.includes(nz(m.away)))));if(e&&Array.isArray(e.p)&&e.p.length===3&&e.p.every(v=>Number.isFinite(v)&&v>=0)){[m.p1,m.pN,m.p2]=e.p;m.expertManual=true;m.expertAdjusted=true;m.fin=e.fin||m.fin;m.ex=e.ex||m.ex;}});
-  const fresh=today.filter(m=>{const t=Date.parse(m.mkOddsAt||'');const age=Date.now()-t;return Number.isFinite(t)&&age>=-300000&&age<=6*60*60*1000&&Array.isArray(m.mkp)&&m.mkp.length===3&&m.mkp.every(v=>Number.isFinite(v)&&v>0)});
+  const fresh=upcoming.filter(m=>{const t=Date.parse(m.mkOddsAt||'');const age=Date.now()-t;return Number.isFinite(t)&&age>=-300000&&age<=6*60*60*1000&&Array.isArray(m.mkp)&&m.mkp.length===3&&m.mkp.every(v=>Number.isFinite(v)&&v>0)});
   let corrected=0,blended=0;
   latest.forEach(m=>{
-   if(m.d!==TD||m.r||m.lock)return;
+   if(m.d<TD||m.r||m.lock)return;
    const t=Date.parse(m.mkOddsAt||''),age=Date.now()-t;
-   if(!Number.isFinite(t)||age< -300000||age>24*60*60*1000||!Array.isArray(m.mkp)||m.mkp.length!==3||!m.mkp.every(v=>Number.isFinite(v)&&v>0))return;
+   if(!Number.isFinite(t)||age< -300000||age>6*60*60*1000||!Array.isArray(m.mkp)||m.mkp.length!==3||!m.mkp.every(v=>Number.isFinite(v)&&v>0))return;
    const marketSum=m.mkp.reduce((a,b)=>a+b,0);
    if(marketSum<=0)return;
    const market=m.mkp.map(v=>v/marketSum);
@@ -486,10 +486,10 @@ $('auditBtn').onclick=async()=>{
    m.ex=(m.ex?m.ex+' ':'')+'Contrôle bouton : consensus bookmaker sans marge 60 % + moteur statistique 40 %.';
    blended++;
   });
-  const missing=today.filter(m=>!fresh.some(x=>String(x.id)===String(m.id)));
+  const missing=upcoming.filter(m=>!fresh.some(x=>String(x.id)===String(m.id)));
   stats();render();
   const missingNames=missing.slice(0,4).map(m=>nm(m)).join(' ; ');
-  $('auditStatus').textContent='Contrôle terminé : '+today.length+' match(s) à venir ; '+fresh.length+' avec cotes 1N2 récentes ; '+blended+' probabilités recalculées (60 % marché / 40 % moteur) ; '+corrected+' pronostics ajustés ; '+missing.length+' sans cotes récentes.'+(missing.length?' À surveiller : '+missingNames+(missing.length>4?'…':'')+'.':'');
+  $('auditStatus').textContent='Contrôle terminé : '+upcoming.length+' match(s) à venir (toutes dates) ; '+fresh.length+' avec cotes 1N2 récentes ; '+blended+' probabilités recalculées (60 % marché / 40 % moteur) ; '+corrected+' pronostics ajustés ; '+missing.length+' sans cotes récentes.'+(missing.length?' À surveiller : '+missingNames+(missing.length>4?'…':'')+'.':'');
 
  }catch(error){$('auditStatus').textContent='Contrôle impossible : '+(error&&error.message?error.message:'erreur réseau')+'. Les données affichées sont conservées.';}
  finally{auditRunning=false;$('auditBtn').disabled=false;$('auditBtn').textContent='🔎 Vérifier et corriger les pronostics';}
