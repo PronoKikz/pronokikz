@@ -554,7 +554,7 @@ function applyExperts(m){
    let events=[];
    // ESPN ne renvoie pas toujours les coupes avec une plage de dates : interroger
    // chaque journée séparément pour la Copa del Rey.
-   const queryDates=['esp.copa_del_rey','eng.league_cup'].includes(cup.slug)
+   const queryDates=['esp.copa_del_rey','eng.league_cup','fra.coupe_de_france'].includes(cup.slug)
     ?Array.from({length:46},(_,i)=>day(off(i)).replace(/-/g,''))
     :[fromDate+'-'+toDate];
    for(const dates of queryDates){
