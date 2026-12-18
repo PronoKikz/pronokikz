@@ -473,7 +473,7 @@ function applyExperts(m){
      if(e.liveStatus){m.liveStatus=e.liveStatus;m.liveScore=score||(oldMatch.liveScore||null);m.liveMinute=e.liveStatus==='IN_PLAY'?e.liveMinute:null;m.liveAdded=null;m.liveUpdatedAt=new Date().toISOString();m.liveSource='ESPN'}
     }else{
      const ev=findOddsMatch(europeanOdds,e.homeName,e.awayName);
-     if(ev){m=blendMarketOdds(m,ev,.55);marketMatched++}else if(OD)m.marketStatus='unmatched';
+     if(ev){m=blendMarketOdds(m,ev,.70);marketMatched++}else if(OD)m.marketStatus='unmatched';
      m=applyExperts(m);
     }
     out.push(m);seen.add(id);added++;
