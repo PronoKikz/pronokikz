@@ -71,7 +71,7 @@ const pp=x=>x<.1?(x*100).toFixed(1).replace('.',',')+'%':Math.round(x*100)+'%',p
 const X=s=>s==='12'?'1/2':s.replace(/N/g,'X'),nz=s=>String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]/g,'');
 const TD=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Paris'}).format(new Date());
 const EX=typeof EXPERTS!=='undefined'?EXPERTS:[];
-const marketAware1x2=m=>{const raw=[m.p1??0,m.pN??0,m.p2??0],sum=raw.reduce((a,b)=>a+b,0);if(!sum||raw.some(x=>!Number.isFinite(x)||x<0))return raw;const model=raw.map(x=>x/sum);const stamp=m.mkOddsAt?Date.parse(m.mkOddsAt):NaN,age=Date.now()-stamp,fresh=Number.isFinite(stamp)&&age>=-5*60*1000&&age<=6*60*60*1000;if(!fresh)return model;let market=null;if(Array.isArray(m.mkp)&&m.mkp.length===3&&m.mkp.every(x=>Number.isFinite(x)&&x>0)){const z=m.mkp.reduce((a,b)=>a+b,0);market=m.mkp.map(x=>x/z)}else{const q=m.mkOdds&&m.mkOdds.h2h,prices=q&&[q.home&&q.home.price,q.draw&&q.draw.price,q.away&&q.away.price];if(prices&&prices.every(x=>Number.isFinite(x)&&x>1)){const implied=prices.map(x=>1/x),z=implied.reduce((a,b)=>a+b,0);if(z>0)market=implied.map(x=>x/z)}}if(!market)return model;const blended=model.map((p,i)=>.15*p+.85*market[i]),z=blended.reduce((a,b)=>a+b,0);return blended.map(x=>x/z);};
+const marketAware1x2=m=>{const valid=a=>Array.isArray(a)&&a.length===3&&a.every(x=>Number.isFinite(x)&&x>=0)&&a.reduce((s,x)=>s+x,0)>0,norm=a=>{const z=a.reduce((s,x)=>s+x,0);return a.map(x=>x/z)};const raw=m.expertP&&valid(m.expertP)?m.expertP:m.raw&&valid([m.raw.p1,m.raw.pN,m.raw.p2])?[m.raw.p1,m.raw.pN,m.raw.p2]:[m.p1??0,m.pN??0,m.p2??0];if(!valid(raw))return raw;const model=norm(raw),stamp=m.mkOddsAt?Date.parse(m.mkOddsAt):NaN,age=Date.now()-stamp,fresh=Number.isFinite(stamp)&&age>=-300000&&age<=24*60*60*1000;if(!fresh)return model;let market=valid(m.mkp)?norm(m.mkp):null;if(!market){const q=m.mkOdds&&m.mkOdds.h2h,prices=q&&[q.home&&q.home.price,q.draw&&q.draw.price,q.away&&q.away.price];if(prices&&prices.every(x=>Number.isFinite(x)&&x>1))market=norm(prices.map(x=>1/x))}if(!market)return model;const p=model.map((v,i)=>.30*v+.70*market[i]),z=p.reduce((a,b)=>a+b,0);return p.map(x=>x/z)};
 const marketAwareOver25=m=>{const model=m.o25;if(!Number.isFinite(model))return model;const t=m.mkOdds&&m.mkOdds.totals,over=t&&t.over25&&t.over25.price,under=t&&t.under25&&t.under25.price;if(!(Number.isFinite(over)&&over>1&&Number.isFinite(under)&&under>1))return model;const a=1/over,b=1/under,market=a/(a+b);return .30*model+.70*market;};
 const sg=m=>{const p=marketAware1x2(m);return [['1',p[0]],['N',p[1]],['2',p[2]]].sort((a,b)=>b[1]-a[1])[0]};
 const dc=m=>{const p=marketAware1x2(m);return [['1N',p[0]+p[1]],['N2',p[1]+p[2]],['12',p[0]+p[2]]]};
@@ -462,8 +462,8 @@ $('auditBtn').onclick=async()=>{
   const latest=JSON.parse(match[1]);if(!Array.isArray(latest))throw new Error('Liste des matchs invalide.');
   const upcoming=latest.filter(m=>m.d>=TD&&!m.r&&!m.lock);
   M.splice(0,M.length,...latest);
-  M.forEach(m=>{const e=EX.find(x=>(x.id&&String(x.id)===String(m.id))||((nz(m.home).includes(x.h)||x.h.includes(nz(m.home)))&&(nz(m.away).includes(x.a)||x.a.includes(nz(m.away)))));if(e&&Array.isArray(e.p)&&e.p.length===3&&e.p.every(v=>Number.isFinite(v)&&v>=0)){[m.p1,m.pN,m.p2]=e.p;m.expertManual=true;m.expertAdjusted=true;m.fin=e.fin||m.fin;m.ex=e.ex||m.ex;}});
-  const fresh=upcoming.filter(m=>{const t=Date.parse(m.mkOddsAt||'');const age=Date.now()-t;return Number.isFinite(t)&&age>=-300000&&age<=6*60*60*1000&&Array.isArray(m.mkp)&&m.mkp.length===3&&m.mkp.every(v=>Number.isFinite(v)&&v>0)});
+  M.forEach(m=>{const e=EX.find(x=>(x.id&&String(x.id)===String(m.id))||((nz(m.home).includes(x.h)||x.h.includes(nz(m.home)))&&(nz(m.away).includes(x.a)||x.a.includes(nz(m.away)))));if(e&&Array.isArray(e.p)&&e.p.length===3&&e.p.every(v=>Number.isFinite(v)&&v>=0)){[m.p1,m.pN,m.p2]=e.p;m.expertManual=true;m.expertAdjusted=true;m.expertP=e.p.map(v=>v/e.p.reduce((a,b)=>a+b,0));m.fin=e.fin||m.fin;m.ex=e.ex||m.ex;}});
+  const fresh=upcoming.filter(m=>{const t=Date.parse(m.mkOddsAt||'');const age=Date.now()-t;return Number.isFinite(t)&&age>=-300000&&age<=24*60*60*1000&&Array.isArray(m.mkp)&&m.mkp.length===3&&m.mkp.every(v=>Number.isFinite(v)&&v>0)});
   let corrected=0,blended=0;
   latest.forEach(m=>{
    if(m.d<TD||m.r||m.lock)return;
@@ -472,14 +472,11 @@ $('auditBtn').onclick=async()=>{
    const marketSum=m.mkp.reduce((a,b)=>a+b,0);
    if(marketSum<=0)return;
    const market=m.mkp.map(v=>v/marketSum);
-   const raw=m.raw&&[m.raw.p1,m.raw.pN,m.raw.p2].every(Number.isFinite)?[m.raw.p1,m.raw.pN,m.raw.p2]:(Array.isArray(m.b0)&&m.b0.length===3?m.b0:[m.p1,m.pN,m.p2]);
+   const raw=m.expertP&&Array.isArray(m.expertP)&&m.expertP.length===3?m.expertP:(m.raw&&[m.raw.p1,m.raw.pN,m.raw.p2].every(Number.isFinite)?[m.raw.p1,m.raw.pN,m.raw.p2]:(Array.isArray(m.b0)&&m.b0.length===3?m.b0:[m.p1,m.pN,m.p2]));
    if(!raw.every(v=>Number.isFinite(v)&&v>=0))return;
    const rawSum=raw.reduce((a,b)=>a+b,0);if(rawSum<=0)return;
-   const engine=raw.map(v=>v/rawSum);
-   // Consensus bookmaker 60 %, moteur statistique 40 %.
-   const p=market.map((v,i)=>.85*v+.15*engine[i]);
-   const total=p.reduce((a,b)=>a+b,0),prob=p.map(v=>v/total);
-   [m.p1,m.pN,m.p2]=prob;m.b0=prob;m.mkp=market;m.auditMarketBlend=true;m.auditMarketWeight=.85;
+   const engine=raw.map(v=>v/rawSum),p=market.map((v,i)=>.70*v+.30*engine[i]),z=p.reduce((a,b)=>a+b,0),prob=p.map(v=>v/z);
+   [m.p1,m.pN,m.p2]=prob;m.b0=prob;m.mkp=market;m.auditMarketBlend=true;m.auditMarketWeight=.70;
    const rank=[['1',prob[0]],['N',prob[1]],['2',prob[2]]].sort((a,b)=>b[1]-a[1]),best=rank[0],next=rank[1],doubles=[['1N',prob[0]+prob[1]],['N2',prob[1]+prob[2]],['12',prob[0]+prob[2]]].sort((a,b)=>b[1]-a[1]);
    const pick=(best[0]==='1'||best[0]==='2')&&best[1]>=.56&&best[1]-next[1]>=.12?best[0]:best[0]==='N'&&best[1]>=.55?'N':doubles[0][0];
    if(m.fin!==pick){m.fin=pick;corrected++;}
@@ -489,7 +486,7 @@ $('auditBtn').onclick=async()=>{
   const missing=upcoming.filter(m=>!fresh.some(x=>String(x.id)===String(m.id)));
   stats();render();
   const missingNames=missing.slice(0,4).map(m=>nm(m)).join(' ; ');
-  $('auditStatus').textContent='Contrôle terminé : '+upcoming.length+' match(s) à venir (toutes dates) ; '+fresh.length+' avec cotes 1N2 récentes ; '+blended+' probabilités recalculées (60 % marché / 40 % moteur) ; '+corrected+' pronostics ajustés ; '+missing.length+' sans cotes récentes.'+(missing.length?' À surveiller : '+missingNames+(missing.length>4?'…':'')+'.':'');
+  $('auditStatus').textContent='Contrôle terminé : '+upcoming.length+' match(s) à venir (toutes dates) ; '+fresh.length+' avec cotes 1N2 récentes ; '+blended+' probabilités recalculées (70 % marché / 30 % moteur) ; '+corrected+' pronostics ajustés ; '+missing.length+' sans cotes récentes.'+(missing.length?' À surveiller : '+missingNames+(missing.length>4?'…':'')+'.':'');
 
  }catch(error){$('auditStatus').textContent='Contrôle impossible : '+(error&&error.message?error.message:'erreur réseau')+'. Les données affichées sont conservées.';}
  finally{auditRunning=false;$('auditBtn').disabled=false;$('auditBtn').textContent='🔎 Vérifier et corriger les pronostics';}
