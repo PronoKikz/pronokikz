@@ -332,7 +332,7 @@ function applyExperts(m){
     }
    } else {
     const ev=findOddsMatch(uwclOdds,e.homeName,e.awayName);
-    if(ev)m=blendMarketOdds(m,ev,.55);
+    if(ev)m=blendMarketOdds(m,ev,.70);
     m=applyExperts(m);
    }
    out.push(m);seen.add(id);
