@@ -514,6 +514,7 @@ function applyExperts(m){
    {slug:'ger.dfb_pokal',prefix:'dfb-espn-',name:'Coupe d’Allemagne'},
    {slug:'ita.coppa_italia',prefix:'citi-espn-',name:'Coupe d’Italie'},
    {slug:'esp.copa_del_rey',prefix:'cdr-espn-',name:'Coupe du Roi (Espagne)'},
+   {slug:'fra.coupe_de_france',prefix:'cdf-espn-',name:'Coupe de France'},
    {slug:'eng.league_cup',prefix:'eflc-espn-',name:'Coupe de la Ligue anglaise (EFL Cup)'}
   ];
   const domesticData={};
@@ -527,7 +528,7 @@ function applyExperts(m){
    });
    console.log('Écussons ESPN Coupe du Roi : '+Object.keys(espnTeamLogos).length+' variantes récupérées.');
   }catch(e){console.log('Liste des écussons ESPN Coupe du Roi indisponible : '+e.message)}
-  for(const [slug,leagueCode] of [['ger.dfb_pokal','BL1'],['ita.coppa_italia','SA'],['esp.copa_del_rey','PD']]){
+  for(const [slug,leagueCode] of [['ger.dfb_pokal','BL1'],['ita.coppa_italia','SA'],['esp.copa_del_rey','PD'],['fra.coupe_de_france','FL1']]){
    try{
     const response=await get('/competitions/'+leagueCode+'/matches?status=FINISHED');
     const form={},logos={};let totalGoals=0,totalWeight=0;
@@ -660,6 +661,26 @@ function applyExperts(m){
      'ca osasuna':1.18,'arosa sc':.62,'arosa':.62,'club atletico de madrid':1.68,'atletico madrid':1.68,
      'cadiz cf':.90,'cadiz':.90,'real sporting de gijon':1.00,'sporting gijon':1.00,'granada cf':.95,
      'athletic club':1.42,'real avila cf':.65,'real madrid cf':2.00,'real madrid':2.00,'fc andorra':.85,'cd tenerife':.95,
+     'paris saint germain':2.05,'psg':2.05,'olympique de marseille':1.68,'marseille':1.68,'as monaco':1.62,'monaco':1.62,
+     'lille osc':1.55,'losc lille':1.55,'lille':1.55,'olympique lyonnais':1.55,'lyon':1.55,'rc lens':1.58,'lens':1.58,
+     'stade rennais':1.48,'rennes':1.48,'stade brestois 29':1.42,'brest':1.42,'ogc nice':1.40,'nice':1.40,
+     'rc strasbourg alsace':1.38,'strasbourg':1.38,'toulouse fc':1.28,'toulouse':1.28,'fc lorient':1.20,'lorient':1.20,
+     'fc nantes':1.18,'nantes':1.18,'angers sco':1.12,'angers':1.12,'le havre ac':1.08,'le havre':1.08,
+     'aj auxerre':1.12,'auxerre':1.12,'estac troyes':1.14,'troyes':1.14,'stade de reims':1.22,'reims':1.22,
+     'as saint etienne':1.20,'saint etienne':1.20,'montpellier hsc':1.18,'montpellier':1.18,'fc annecy':.98,
+     'stade lavallois':.94,'red star fc':1.02,'red star':1.02,'as nancy lorraine':.98,'nancy':.98,
+     'fc rouen 1899':.98,'fc rouen':.98,'us orleans':.94,'orleans':.94,'us quevilly rouen':.88,
+     'us concarneau':.90,'fc sochaux':1.00,'sochaux':1.00,'le mans fc':1.02,'le mans':1.02,
+     'fc versailles':.96,'versaille':.96,'valenciennes fc':1.02,'valenciennes':1.02,'as cannes':.92,
+     'nimes olympique':.98,'nimes':.98,'paris fc':1.28,'clermont foot 63':1.04,'clermont':1.04,
+     'fc annecy':.98,'fc fleury 91':.92,'us bourg en bresse':.94,'bourg en bresse':.94,
+     'aviron bayonnais':.88,'saint pierre de milizac':.72,'la saint pierre de milizac':.72,
+     'lannion fc':.78,'voltigeurs de chateaubriant':.78,'chateaubriant':.78,'fc saint paul en jarez':.62,
+     'us reipertswiller':.66,'us oberlauterbach':.64,'stade bordelais':.76,'ca pontarlier':.72,
+     'cosne ucs':.68,'fc bressuire':.70,'les genets danglet':.74,'sable fc':.76,'fc limonest':.82,
+     'fc chambly oise':.82,'sas epinal':.82,'us castanet':.68,'fc riviera':.68,'racing besancon':.82,
+     'racing club de france':.92,'fc saint pryve saint hilaire':.80,'us pays de saint omer':.70,
+     'us marseille endoume catalans':.72,'es thaon':.72,'co les ulis':.70,'saint ouen laumone':.68,
      'ce europa':.72,'malaga cf':.92,'zamora cf':.68,'real betis':1.42,'fc cartagena':.84,'sevilla fc':1.34,
      'antequera cf':.70,'villarreal cf':1.42,'real zaragoza':1.00,'fc barcelona':1.90,'barcelona':1.90,
      'cd castellon':.90,'castellon':.90,'albacete balompie':.92,'girona fc':1.36,'girona':1.36,'deportivo alaves':1.04,
