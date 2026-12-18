@@ -103,24 +103,16 @@ for (const m of due) {
   m.marketSource=ev.source||'APIFootball';
   m.marketFeeds=ev.feeds||null;
   if(Array.isArray(ev.p)&&ev.p.length===3&&ev.p.every(Number.isFinite)&&ev.p.every(v=>v>0)) {
-    const base=m.raw||{p1:m.p1,pN:m.pN,p2:m.p2,o25:m.o25};
-    const model=[base.p1,base.pN,base.p2],total=model.reduce((a,x)=>a+(Number.isFinite(x)?x:0),0);
-    const marketTotal=ev.p.reduce((a,x)=>a+x,0);
+    const base=m.expertP&&Array.isArray(m.expertP)&&m.expertP.length===3?{p1:m.expertP[0],pN:m.expertP[1],p2:m.expertP[2],o25:m.o25}:m.raw||{p1:m.p1,pN:m.pN,p2:m.p2,o25:m.o25};
+    const model=[base.p1,base.pN,base.p2],total=model.reduce((a,x)=>a+(Number.isFinite(x)?x:0),0),marketTotal=ev.p.reduce((a,x)=>a+x,0);
     if(total>0&&marketTotal>0&&model.every(Number.isFinite)) {
-      const market=ev.p.map(x=>x/marketTotal);
-      const probs=model.map((x,i)=>0.35*x/total+0.65*market[i]);
+      const market=ev.p.map(x=>x/marketTotal),probs=model.map((x,i)=>0.30*x/total+0.70*market[i]);
       const sum=probs.reduce((a,x)=>a+x,0),final=probs.map(x=>Math.round(x/sum*1000)/1000);
-      m.mk=1; m.mkOddsAt=new Date(oddsAt).toISOString();
-      m.mkp=market.map(x=>Math.round(x*1000)/1000);
-      m.b0=final; [m.p1,m.pN,m.p2]=final;
-      m.marketStatus='matched'; m.marketP=m.mkp;
-      if(!m.expertManual || m.expertMarketBlend){
-        const ranked=[['1',m.p1],['N',m.pN],['2',m.p2]].sort((a,b)=>b[1]-a[1]);
-        const dc=[['1N',m.p1+m.pN],['N2',m.pN+m.p2],['12',m.p1+m.p2]].sort((a,b)=>b[1]-a[1])[0];
-        m.fin=((ranked[0][0]==='1'||ranked[0][0]==='2')&&ranked[0][1]>=.56&&ranked[0][1]-ranked[1][1]>=.12)
-          ?ranked[0][0]:(ranked[0][0]==='N'&&ranked[0][1]>=.55?'N':dc[0]);
-      }
-      if(ev.o!=null&&base.o25!=null)m.o25=Math.round((0.5*base.o25+0.5*ev.o)*1000)/1000;
+      m.mk=1;m.mkOddsAt=new Date(oddsAt).toISOString();m.mkp=market.map(x=>Math.round(x*1000)/1000);
+      m.b0=final;[m.p1,m.pN,m.p2]=final;m.marketStatus='matched';m.marketP=m.mkp;
+      const ranked=[['1',m.p1],['N',m.pN],['2',m.p2]].sort((a,b)=>b[1]-a[1]),dc=[['1N',m.p1+m.pN],['N2',m.pN+m.p2],['12',m.p1+m.p2]].sort((a,b)=>b[1]-a[1])[0];
+      m.fin=((ranked[0][0]==='1'||ranked[0][0]==='2')&&ranked[0][1]>=.56&&ranked[0][1]-ranked[1][1]>=.12)?ranked[0][0]:(ranked[0][0]==='N'&&ranked[0][1]>=.55?'N':dc[0]);
+      if(ev.o!=null&&base.o25!=null)m.o25=Math.round((0.30*base.o25+0.70*ev.o)*1000)/1000;
       matched++;
     } else {
       m.marketStatus='quotes-incomplete';
