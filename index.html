@@ -84,7 +84,7 @@ const marketAware1x2=m=>{
  let market=valid(m.mkp)?norm(m.mkp):null;
  if(!market){const q=m.mkOdds&&m.mkOdds.h2h,prices=q&&[q.home&&q.home.price,q.draw&&q.draw.price,q.away&&q.away.price];if(prices&&prices.every(x=>Number.isFinite(x)&&x>1))market=norm(prices.map(x=>1/x))}
  if(!market)return model;
- const marketWeight=age<=2*60*60*1000?.65:.55;
+ const marketWeight=.70;
  const p=model.map((v,i)=>(1-marketWeight)*v+marketWeight*market[i]),z=p.reduce((a,b)=>a+b,0);
  return p.map(x=>x/z)
 };
@@ -271,7 +271,7 @@ function card(m){const reliable=hasReliableSample(m),[k,pk]=pick(m),c=chk(m),o25
  if(m.aiWhy)e.appendChild(h('p','ia','🧠 Mon analyse · confiance '+(m.aiConfidence||'–')+'/100 : '+m.aiWhy+(m.aiRisk?' Risque : '+m.aiRisk:'')));
  if(m.mk||m.auditMarketBlend){
   const q=m.mkOdds&&m.mkOdds.h2h,fmtOdd=x=>x&&Number.isFinite(x.price)?Number(x.price).toFixed(2).replace('.',','):'–';
-  e.appendChild(h('p','ia','💹 Probabilités recalculées : 60 % consensus des cotes bookmakers / 40 % moteur statistique'+(vb?' · écart favorable détecté sur au moins un résultat (💎 Value)':'')));
+  e.appendChild(h('p','ia','💹 Probabilités recalculées : 70 % consensus des cotes bookmakers / 30 % moteur statistique'+(vb?' · écart favorable détecté sur au moins un résultat (💎 Value)':'')));
   if(q)e.appendChild(h('p','ia','🎯 Cotes 1N2 observées : 1 '+fmtOdd(q.home)+' ('+(q.home&&q.home.bookmaker||'bookmaker')+') · N '+fmtOdd(q.draw)+' ('+(q.draw&&q.draw.bookmaker||'bookmaker')+') · 2 '+fmtOdd(q.away)+' ('+(q.away&&q.away.bookmaker||'bookmaker')+')'+(m.mkOddsAt?' · relevé '+new Date(m.mkOddsAt).toLocaleString('fr-FR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'')));
  }
  if(m.fm)e.appendChild(h('p','ia','📈 Forme (5 / 10 derniers) : '+m.fm[0]+(m.f10?' / '+m.f10[0]:'')+' pts – '+m.fm[1]+(m.f10?' / '+m.f10[1]:'')+' pts'));
