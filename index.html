@@ -71,7 +71,23 @@ const pp=x=>x<.1?(x*100).toFixed(1).replace('.',',')+'%':Math.round(x*100)+'%',p
 const X=s=>s==='12'?'1/2':s.replace(/N/g,'X'),nz=s=>String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]/g,'');
 const TD=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Paris'}).format(new Date());
 const EX=typeof EXPERTS!=='undefined'?EXPERTS:[];
-const marketAware1x2=m=>{const valid=a=>Array.isArray(a)&&a.length===3&&a.every(x=>Number.isFinite(x)&&x>=0)&&a.reduce((s,x)=>s+x,0)>0,norm=a=>{const z=a.reduce((s,x)=>s+x,0);return a.map(x=>x/z)};const raw=m.expertP&&valid(m.expertP)?m.expertP:(m.expertManual||m.expertAdjusted?[m.p1??0,m.pN??0,m.p2??0]:m.raw&&valid([m.raw.p1,m.raw.pN,m.raw.p2])?[m.raw.p1,m.raw.pN,m.raw.p2]:[m.p1??0,m.pN??0,m.p2??0]);if(!valid(raw))return raw;const model=norm(raw),stamp=m.mkOddsAt?Date.parse(m.mkOddsAt):NaN,age=Date.now()-stamp,fresh=Number.isFinite(stamp)&&age>=-300000&&age<=24*60*60*1000;if(!fresh)return model;let market=valid(m.mkp)?norm(m.mkp):null;if(!market){const q=m.mkOdds&&m.mkOdds.h2h,prices=q&&[q.home&&q.home.price,q.draw&&q.draw.price,q.away&&q.away.price];if(prices&&prices.every(x=>Number.isFinite(x)&&x>1))market=norm(prices.map(x=>1/x))}if(!market)return model;const p=model.map((v,i)=>.30*v+.70*market[i]),z=p.reduce((a,b)=>a+b,0);return p.map(x=>x/z)};
+const marketAware1x2=m=>{
+ const valid=a=>Array.isArray(a)&&a.length===3&&a.every(x=>Number.isFinite(x)&&x>=0)&&a.reduce((s,x)=>s+x,0)>0;
+ const norm=a=>{const z=a.reduce((s,x)=>s+x,0);return a.map(x=>x/z)};
+ const raw=m.expertP&&valid(m.expertP)?m.expertP:(m.expertManual||m.expertAdjusted?[m.p1??0,m.pN??0,m.p2??0]:m.raw&&valid([m.raw.p1,m.raw.pN,m.raw.p2])?[m.raw.p1,m.raw.pN,m.raw.p2]:[m.p1??0,m.pN??0,m.p2??0]);
+ if(!valid(raw))return raw;
+ const model=norm(raw),stamp=Date.parse(m.mkOddsAt||''),age=Date.now()-stamp;
+ // Seules les cotes 1N2 vérifiables et récentes peuvent corriger le moteur.
+ const fresh=Number.isFinite(stamp)&&age>=-300000&&age<=6*60*60*1000;
+ if(!fresh)return model;
+ let market=valid(m.mkp)?norm(m.mkp):null;
+ if(!market){const q=m.mkOdds&&m.mkOdds.h2h,prices=q&&[q.home&&q.home.price,q.draw&&q.draw.price,q.away&&q.away.price];if(prices&&prices.every(x=>Number.isFinite(x)&&x>1))market=norm(prices.map(x=>1/x))}
+ if(!market)return model;
+ const marketWeight=age<=2*60*60*1000?.65:.55;
+ const p=model.map((v,i)=>(1-marketWeight)*v+marketWeight*market[i]),z=p.reduce((a,b)=>a+b,0);
+ return p.map(x=>x/z)
+};
+const hasFreshMarket=m=>{const t=Date.parse(m&&m.mkOddsAt||''),age=Date.now()-t;return Number.isFinite(t)&&age>=-300000&&age<=6*60*60*1000&&Array.isArray(m.mkp)&&m.mkp.length===3&&m.mkp.every(x=>Number.isFinite(x)&&x>0)};
 const marketAwareOver25=m=>{const model=m.o25;if(!Number.isFinite(model))return model;const t=m.mkOdds&&m.mkOdds.totals,over=t&&t.over25&&t.over25.price,under=t&&t.under25&&t.under25.price;if(!(Number.isFinite(over)&&over>1&&Number.isFinite(under)&&under>1))return model;const a=1/over,b=1/under,market=a/(a+b);return .30*model+.70*market;};
 const sg=m=>{const p=marketAware1x2(m);return [['1',p[0]],['N',p[1]],['2',p[2]]].sort((a,b)=>b[1]-a[1])[0]};
 const dc=m=>{const p=marketAware1x2(m);return [['1N',p[0]+p[1]],['N2',p[1]+p[2]],['12',p[0]+p[2]]]};
@@ -166,37 +182,36 @@ function safeCands(open){
  return diversify(ranked,6)
 }
 function comboLegs(m,minLegP){
- // Les tickets principaux reposent uniquement sur des probabilités de marché vérifiables.
- // Pas de cote ni de probabilité de marché disponible = pas de sélection forcée.
- const hasMarket=(Array.isArray(m.mkp)&&m.mkp.length===3&&m.mkp.every(x=>Number.isFinite(x)&&x>0))||
-  !!(m.mkOdds&&m.mkOdds.h2h&&m.mkOdds.h2h.home&&m.mkOdds.h2h.draw&&m.mkOdds.h2h.away);
- if(!hasMarket)return [];
- // Pour augmenter la fiabilité, on ne retient que les doubles chances 1N/N2.
- // Le 12 (pas de nul) est plus volatil : seuil renforcé.
- return dc(m).filter(([side,p])=>p>= (side==='12'?Math.max(.78,minLegP):minLegP)&&p<=.92)
-  .map(([side,p])=>mk(m,side==='1N'?teamName(m.home)+' ou nul':side==='N2'?teamName(m.away)+' ou nul':'Pas de match nul',p,'x2',side))
+ // Un conseil combiné n'est proposé que si le marché 1N2 est horodaté et récent.
+ if(!hasFreshMarket(m))return [];
+ const p=marketAware1x2(m),d=[['1N',p[0]+p[1]],['N2',p[1]+p[2]],['12',p[0]+p[2]]];
+ // Favoriser les doubles chances cohérentes ; 12 exige un seuil supérieur.
+ return d.filter(([side,v])=>v>=(side==='12'?Math.max(.80,minLegP):minLegP)&&v<=.93)
+  .map(([side,v])=>mk(m,side==='1N'?teamName(m.home)+' ou nul':side==='N2'?teamName(m.away)+' ou nul':'Pas de nul',v,'x2',side))
   .sort((a,b)=>b.p-a.p);
 }
 function dailyComboCands(open,minP,maxP,maxLegs,minLegP,minLegs){
+ const eligible=open.filter(hasFreshMarket);
  let states=[{l:[],p:1}],pool=[];
  const required=minLegs||2;
- open.forEach(m=>{
-  const next=states.slice(),opts=comboLegs(m,minLegP);
+ eligible.forEach(m=>{
+  const opts=comboLegs(m,minLegP),next=states.slice();
   states.forEach(s=>{
    if(s.l.length>=maxLegs)return;
    opts.forEach(o=>{
+    if(s.l.some(x=>x.id===o.id))return;
     const p=s.p*o.p;
-    if(p<minP)return;
-    const n={l:[...s.l,o],p};
-    next.push(n);
-    if(n.l.length>=required&&p<=maxP)pool.push(n);
+    if(p<minP||p>maxP)return;
+    const n={l:[...s.l,o],p};next.push(n);
+    if(n.l.length>=required)pool.push(n);
    });
   });
-  states=next.sort((a,b)=>b.p-a.p).slice(0,1800);
+  // Conserver les états les plus prometteurs sans générer de doublons de tickets.
+  const seen=new Set();
+  states=next.sort((a,b)=>b.p-a.p).filter(x=>{const k=x.l.map(y=>y.id+':'+y.sd).join('|');if(seen.has(k))return false;seen.add(k);return true}).slice(0,2500);
  });
- // Priorité au ticket qui a la meilleure probabilité estimée, sans dépasser la cote cible.
  pool.sort((a,b)=>b.p-a.p||a.l.length-b.l.length);
- return diversify(pool.slice(0,500),3);
+ return diversify(pool.slice(0,600),3);
 }
 function comboSection(title,cls,items,note){
  if(!items.length){A.appendChild(h('div','card '+cls,null,h('div','ttl',title),h('p','ia','Aucun combiné suffisamment cohérent dans cette fourchette aujourd’hui. Je préfère ne pas inventer de sélection.')));return}
@@ -422,9 +437,9 @@ function render(){
  if(view==='d'||view==='m'){
   const upcoming=dm.filter(m=>isOpen(m)&&m.p1!=null&&m.pN!=null&&m.p2!=null);
   if(upcoming.length>=2){
-   comboSection('⭐ PRONO PRINCIPAL · 3 TICKETS', 'tip', dailyComboCands(upcoming,.30,.50,2,.70,2), 'Priorité à la régularité : exactement 2 matchs, uniquement en double chance 1N/N2 (ou 12 si le modèle la juge très solide). Chaque sélection doit atteindre 70 % et le combiné doit garder une probabilité estimée d’au moins 30 %. Cote théorique entre 2 et 3,33. Pas de pari forcé.');
-   comboSection('🔥 PRONO ALTERNATIF · 2 TICKETS', 'fun', dailyComboCands(upcoming,.20,.35,3,.65,3), 'Risque modéré : 3 matchs maximum, chaque double chance doit atteindre 65 %. Le ticket n’apparaît que si sa probabilité combinée estimée reste entre 20 et 35 %.');
-   comboSection('💥 GROSSE COTE · 1 TICKET', 'c2', dailyComboCands(upcoming,.06,.15,5,.60,4), 'Option très spéculative : 4 à 5 doubles chances, chacune à au moins 60 %. La probabilité de gagner reste faible ; ce ticket ne doit pas être confondu avec le prono principal.');
+   comboSection('⭐ PRONO PRINCIPAL · 3 TICKETS', 'tip', dailyComboCands(upcoming,.30,.50,2,.70,2), 'Priorité à la fiabilité : deux matchs distincts au maximum, cotes 1N2 vérifiées depuis moins de 6 h, doubles chances à 70 % minimum et probabilité combinée d’au moins 30 %. Aucun match sans marché récent n’est utilisé. Pas de pari forcé.');
+   comboSection('🔥 PRONO ALTERNATIF · 2 TICKETS', 'fun', dailyComboCands(upcoming,.20,.35,3,.65,3), 'Alternative : trois matchs distincts maximum, uniquement avec cotes 1N2 récentes et doubles chances à 65 % minimum. La probabilité combinée doit rester entre 20 et 35 %.');
+   comboSection('💥 GROSSE COTE · 1 TICKET', 'c2', dailyComboCands(upcoming,.06,.15,5,.60,4), 'Option spéculative : quatre matchs maximum, marché récent obligatoire et doubles chances à 60 % minimum. La probabilité de réussite reste faible.');
   } else {
    A.appendChild(h('div','card tip',null,h('div','ttl','⭐ MON CONSEIL'),h('p','ia','Pas assez de matchs à venir aujourd’hui pour construire un combiné sérieux. Il faut au moins 2 matchs avec des données de marché fiables. Je préfère ne pas te proposer un ticket forcé.')));
   }
