@@ -93,7 +93,7 @@ const displayLeagueName = (name?:string) => String(name||'').toLocaleLowerCase('
 const displayMatchName = (name?:string) => name ? name.split(' – ').map(displayTeamName).join(' – ') : '';
 
 const hasReliableModelData = (m:Match): boolean => Array.isArray(m.ng)&&m.ng.length>=2&&m.ng.every(v=>Number.isFinite(v)&&v>=3);
-const hasFreshMarketOdds = (m: Match, maxAgeHours = 24): boolean => { const stamp=m.mkOddsAt?Date.parse(m.mkOddsAt):NaN; const age=Date.now()-stamp; return Number.isFinite(stamp)&&age>=-5*60*1000&&age<=maxAgeHours*60*60*1000; };
+const hasFreshMarketOdds = (m: Match, maxAgeHours = 6): boolean => { const stamp=m.mkOddsAt?Date.parse(m.mkOddsAt):NaN; const age=Date.now()-stamp; return Number.isFinite(stamp)&&age>=-5*60*1000&&age<=maxAgeHours*60*60*1000; };
 const effective1x2 = (m: Match): [number,number,number] => {
  const source=m.expertP&&m.expertP.length===3?m.expertP:(m.expertManual||m.expertAdjusted?[m.p1??0,m.pN??0,m.p2??0]:m.raw&&[m.raw.p1,m.raw.pN,m.raw.p2].every(Number.isFinite)?[m.raw.p1!,m.raw.pN!,m.raw.p2!]:[m.p1??0,m.pN??0,m.p2??0]);
  const modelSum=source.reduce((a,b)=>a+b,0);
@@ -142,7 +142,7 @@ const buildCombo = (matches: Match[], min: number, max: number, seed: number, mi
  const byMatch: ComboPick[][] = [];
  matches.forEach(m => {
   if(!hasReliableModelData(m))return;
-  const [p1,pN,p2]=effective1x2(m),fresh=hasFreshMarketOdds(m,12),base={id:String(m.id),match:(m.home||'?')+' – '+(m.away||'?'),league:displayLeagueName(m.lg),kickoff:dateLabel(m.d,m.h)};
+  const [p1,pN,p2]=effective1x2(m),fresh=hasFreshMarketOdds(m,6),base={id:String(m.id),match:(m.home||'?')+' – '+(m.away||'?'),league:displayLeagueName(m.lg),kickoff:dateLabel(m.d,m.h)};
   const markets: ComboPick[] = [];
   const advised=normalizeSelection(m.fin);
   const doubleSelection=advised==='2N'?'N2':advised;
@@ -207,7 +207,7 @@ const buildMyBetCombo = (matches: Match[], seed: number): Combo | null => {
  const otherPicks: ComboPick[][] = [];
  matches.forEach(m=>{
   if(!hasReliableModelData(m))return;
-  const fresh=hasFreshMarketOdds(m,12);
+  const fresh=hasFreshMarketOdds(m,6);
   if(!fresh)return;
   const [p1,pN,p2]=effective1x2(m);
   const base={id:String(m.id),match:(m.home||'?')+' – '+(m.away||'?'),league:displayLeagueName(m.lg),kickoff:dateLabel(m.d,m.h),analysis:m.ia,reason:m.ex};
@@ -297,7 +297,7 @@ const buildDailyQualityPicks = (matches: Match[], offsets: Record<number,number>
  const candidates: ComboPick[] = [];
  matches.forEach(m => {
   // Les conseils sont réservés aux marchés réels et aux cotes bookmakers récentes.
-  if(!hasFreshMarketOdds(m,12)) return;
+  if(!hasFreshMarketOdds(m,6)) return;
   const [p1,pN,p2]=effective1x2(m);
   const base={id:String(m.id),match:(m.home||'?')+' – '+(m.away||'?'),league:displayLeagueName(m.lg),kickoff:dateLabel(m.d,m.h),analysis:m.ia,reason:m.ex};
   const add=(market:string,probability:number,quote?:{price:number;bookmaker:string},marketProbability?:number)=>{
@@ -341,7 +341,7 @@ const buildDailyQualityPicks = (matches: Match[], offsets: Record<number,number>
 const buildDailyLongshotPicks = (matches: Match[], offsets: Record<number,number>, maxPicks = 3) => {
  const candidates: ComboPick[] = [];
  matches.forEach(m => {
-  if(!hasReliableModelData(m)||!hasFreshMarketOdds(m,12)) return;
+  if(!hasReliableModelData(m)||!hasFreshMarketOdds(m,6)) return;
   const [p1,pN,p2]=effective1x2(m),base={id:String(m.id),match:(m.home||'?')+' – '+(m.away||'?'),league:displayLeagueName(m.lg),kickoff:dateLabel(m.d,m.h)};
   const add=(market:string,probability:number,quote?:{price:number;bookmaker:string},marketProbability?:number)=>{
    if(!quote||!Number.isFinite(quote.price)||quote.price<5||quote.price>20)return;
@@ -367,7 +367,7 @@ const buildFiveAdviceCombos = (matches: Match[], offsets: Record<number,number>)
  matches.forEach(m => {
   if(!hasReliableModelData(m))return;
   // Les conseils ne sont générés que sur un échantillon suffisant et avec une cote bookmaker récente.
-  const fresh=hasFreshMarketOdds(m,24),selectionRaw=normalizeSelection(m.fin),selection=selectionRaw==='2N'?'N2':selectionRaw;
+  const fresh=hasFreshMarketOdds(m,6),selectionRaw=normalizeSelection(m.fin),selection=selectionRaw==='2N'?'N2':selectionRaw;
   const [p1,pN,p2]=effective1x2(m),quotes=[m.mkOdds?.h2h?.home,m.mkOdds?.h2h?.draw,m.mkOdds?.h2h?.away];
   const base={id:String(m.id),match:(m.home||'?')+' – '+(m.away||'?'),league:displayLeagueName(m.lg),kickoff:dateLabel(m.d,m.h),analysis:m.ia,reason:m.ex||'Sélection reprise du pronostic affiché dans l’onglet Match.'};
   const add=(market:string,probability:number,quote?:{price:number;bookmaker:string})=>{
@@ -413,7 +413,7 @@ const buildFiveAdviceCombos = (matches: Match[], offsets: Record<number,number>)
  const buildDailyParlay = (matches: Match[], seed: number, count: number): Combo | null => {
  const candidates: ComboPick[]=[];
  matches.forEach(m=>{
-  if(!hasReliableModelData(m)||!hasFreshMarketOdds(m,12))return;
+  if(!hasReliableModelData(m)||!hasFreshMarketOdds(m,6))return;
   const [p1,pN,p2]=effective1x2(m);
   const base={id:String(m.id),match:(m.home||'?')+' – '+(m.away||'?'),league:displayLeagueName(m.lg),kickoff:dateLabel(m.d,m.h),analysis:m.ia,reason:m.ex};
   const add=(market:string,probability:number,quote?:{price:number;bookmaker:string},marketProbability?:number)=>{
@@ -602,7 +602,7 @@ const checkForAppUpdate=async()=>{
   const dailyCombos=useMemo(()=>{const now=Date.now(),today=localDayKey();const eligible=upcoming.filter(m=>{const kickoff=new Date((m.d||'')+'T'+(m.h||'00:00')+':00').getTime();return m.d===today&&Number.isFinite(kickoff)&&kickoff>=now&&!['CANCELLED','POSTPONED','AWARDED'].includes(String(m.liveStatus||''));});return buildFiveAdviceCombos(eligible,comboRelaunch);},[upcoming,comboRelaunch]);
  const dailyLongshots=useMemo(()=>{const now=Date.now(),today=localDayKey();const eligible=upcoming.filter(m=>{const kickoff=new Date((m.d||'')+'T'+(m.h||'00:00')+':00').getTime();return m.d===today&&Number.isFinite(kickoff)&&kickoff>=now&&!['CANCELLED','POSTPONED','AWARDED'].includes(String(m.liveStatus||''));});return buildDailyLongshotPicks(eligible,comboRelaunch);},[upcoming,comboRelaunch]);
  const dailyParlays=useMemo(()=>{const now=Date.now(),today=localDayKey();const eligible=upcoming.filter(m=>{const kickoff=new Date((m.d||'')+'T'+(m.h||'00:00')+':00').getTime();return m.d===today&&Number.isFinite(kickoff)&&kickoff>=now&&!['CANCELLED','POSTPONED','AWARDED'].includes(String(m.liveStatus||''));});return [2,3,4].map(count=>({count,combo:buildDailyParlay(eligible,comboRelaunch[count]||0,count)})).filter((item):item is {count:number;combo:Combo}=>!!item.combo);},[upcoming,comboRelaunch]);
- const dailyMyBetCombo=useMemo(()=>{const now=Date.now(),today=(()=>{const d=new Date(now);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');})();const eligible=upcoming.filter(m=>{const kickoff=new Date((m.d||'')+'T'+(m.h||'00:00')+':00').getTime();return m.d===today&&Number.isFinite(kickoff)&&kickoff>=now&&hasFreshMarketOdds(m,12);});return buildMyBetCombo(eligible,Math.floor(now/300000)+(comboRelaunch[5]||0));},[upcoming,comboRelaunch]);
+ const dailyMyBetCombo=useMemo(()=>{const now=Date.now(),today=(()=>{const d=new Date(now);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');})();const eligible=upcoming.filter(m=>{const kickoff=new Date((m.d||'')+'T'+(m.h||'00:00')+':00').getTime();return m.d===today&&Number.isFinite(kickoff)&&kickoff>=now&&hasFreshMarketOdds(m,6);});return buildMyBetCombo(eligible,Math.floor(now/300000)+(comboRelaunch[5]||0));},[upcoming,comboRelaunch]);
  const finished=useMemo(()=>matches.filter(m=>Array.isArray(m.r)&&m.r.length===2).sort((a,b)=>((b.d||'')+(b.h||'')).localeCompare((a.d||'')+(a.h||''))),[matches]);
  const visibleResults=useMemo(()=>finished.filter(m=>{
   const hit=predictionCorrect(m);
