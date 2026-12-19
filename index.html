@@ -184,6 +184,7 @@ function safeCands(open){
  return diversify(ranked,6)
 }
 function comboLegs(m,minLegP){
+ if(!hasReliableSample(m))return [];
  // Un conseil combiné n'est proposé que si le marché 1N2 est horodaté et récent.
  if(!hasFreshMarket(m))return [];
  const p=marketAware1x2(m),d=[['1N',p[0]+p[1]],['N2',p[1]+p[2]],['12',p[0]+p[2]]];
@@ -267,15 +268,15 @@ function card(m){const reliable=hasReliableSample(m),[k,pk]=pick(m),c=chk(m),o25
  if(reliable&&m.o25!=null)e.appendChild(m.o15!=null?h('div','gg',null,h('div','tag'+(m.o15>=.5?' on':''),'+1,5 BUTS '+pc(m.o15)),h('div','tag'+(o25p>=.5?' on':''),'+2,5 BUTS '+pc(o25p))):h('div','gg',null,h('div','tag'+(o25p>=.5?' on':''),'+2,5 BUTS '+pc(o25p)),h('div','tag'+(o25p<.5?' on':''),'-2,5 BUTS '+pc(1-o25p))));
  const add=(l,kd,sd,p,lab)=>{const b=h('button','addb'+(hasBet(m,kd,sd)?' done':''),(hasBet(m,kd,sd)?'✓ ':'➕ ')+l);b.onclick=()=>addBet(m,kd,sd,lab,p);return b};
  if(reliable)e.appendChild(h('div','row3',null,add(X(k),'x2',k,pk,'Résultat '+X(k)),add('BTTS '+(m.btts>=.5?'oui':'non'),'btts',m.btts>=.5?'oui':'non',Math.max(m.btts,1-m.btts),'BTTS '+(m.btts>=.5?'oui':'non')),m.o25!=null?add(o25p>=.5?'+2,5':'-2,5','o25',o25p>=.5?'plus':'moins',Math.max(o25p,1-o25p),(o25p>=.5?'+2,5':'-2,5')+' buts'):h('div',null,'')));
- if(m.scs)e.appendChild(h('p','ia','🎯 Scores probables : '+m.scs.map(([x,p])=>x+' ('+pc(p)+')').join(' · ')));
- if(m.aiWhy)e.appendChild(h('p','ia','🧠 Mon analyse · confiance '+(m.aiConfidence||'–')+'/100 : '+m.aiWhy+(m.aiRisk?' Risque : '+m.aiRisk:'')));
+ if(reliable&&m.scs)e.appendChild(h('p','ia','🎯 Scores probables : '+m.scs.map(([x,p])=>x+' ('+pc(p)+')').join(' · ')));
+ if(reliable&&m.aiWhy)e.appendChild(h('p','ia','🧠 Mon analyse · confiance '+(m.aiConfidence||'–')+'/100 : '+m.aiWhy+(m.aiRisk?' Risque : '+m.aiRisk:'')));
  if(m.mk||m.auditMarketBlend){
   const q=m.mkOdds&&m.mkOdds.h2h,fmtOdd=x=>x&&Number.isFinite(x.price)?Number(x.price).toFixed(2).replace('.',','):'–';
   e.appendChild(h('p','ia','💹 Probabilités recalculées : 70 % consensus des cotes bookmakers / 30 % moteur statistique'+(vb?' · écart favorable détecté sur au moins un résultat (💎 Value)':'')));
   if(q)e.appendChild(h('p','ia','🎯 Cotes 1N2 observées : 1 '+fmtOdd(q.home)+' ('+(q.home&&q.home.bookmaker||'bookmaker')+') · N '+fmtOdd(q.draw)+' ('+(q.draw&&q.draw.bookmaker||'bookmaker')+') · 2 '+fmtOdd(q.away)+' ('+(q.away&&q.away.bookmaker||'bookmaker')+')'+(m.mkOddsAt?' · relevé '+new Date(m.mkOddsAt).toLocaleString('fr-FR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'')));
  }
- if(m.fm)e.appendChild(h('p','ia','📈 Forme (5 / 10 derniers) : '+m.fm[0]+(m.f10?' / '+m.f10[0]:'')+' pts – '+m.fm[1]+(m.f10?' / '+m.f10[1]:'')+' pts'));
- if(m.hh&&m.hh[0]+m.hh[1]+m.hh[2]>0)e.appendChild(h('p','ia','🤝 Confrontations directes : '+m.hh[0]+' V · '+m.hh[1]+' N · '+m.hh[2]+' D pour '+m.home));
+ if(reliable&&m.fm)e.appendChild(h('p','ia','📈 Forme (5 / 10 derniers) : '+m.fm[0]+(m.f10?' / '+m.f10[0]:'')+' pts – '+m.fm[1]+(m.f10?' / '+m.f10[1]:'')+' pts'));
+ if(reliable&&m.hh&&m.hh[0]+m.hh[1]+m.hh[2]>0)e.appendChild(h('p','ia','🤝 Confrontations directes : '+m.hh[0]+' V · '+m.hh[1]+' N · '+m.hh[2]+' D pour '+m.home));
  if(m.pt)e.appendChild(h('p','ia','🔒 Prono enregistré le '+new Date(m.pt).toLocaleString('fr-FR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})+(m.lock?' · figé depuis le coup d’envoi, jamais modifié':' · il sera figé au coup d’envoi')));
  if(m.bt)e.appendChild(h('div','bt',null,h('span',null,'⚽ Buteur conseillé'),h('b',null,m.bt)));
  if(m.bt)e.appendChild(h('p','ia','⚠️ À vérifier : est-il titulaire et disponible ? L’appli ne connaît ni ses minutes jouées ni les blessures.'));
