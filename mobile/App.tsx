@@ -404,10 +404,10 @@ const buildFiveAdviceCombos = (matches: Match[], offsets: Record<number,number>)
    }
   }
  });
- if(candidates.length<2)return [];
+ if(!candidates.length)return [];
  const pool=candidates.sort((a,b)=>b.probability-a.probability).slice(0,12);
  const bands=[{title:'SAFE',min:2,max:2.8},{title:'OBJECTIF',min:2.8,max:3.8},{title:'INTERMÉDIAIRE',min:3.8,max:4.8},{title:'GROSSE COTE',min:4.8,max:6},{title:'FUN',min:6,max:9},{title:'ALTERNATIVE',min:2.2,max:2.8}],used:Combo[]=[];
- return bands.map((band,index)=>{
+ const recommendations=bands.map((band,index)=>{
   const found:Combo[]=[];
   const walk=(start:number,picks:ComboPick[],odds:number,probability:number)=>{
    if(picks.length>=2&&odds>=band.min&&odds<band.max)found.push({picks:[...picks],odds,probability});
@@ -419,6 +419,10 @@ const buildFiveAdviceCombos = (matches: Match[], offsets: Record<number,number>)
   const offset=Math.max(0,offsets[index]||0),shortlist=found.slice(0,Math.min(10,found.length)),chosen=shortlist[offset%shortlist.length];used.push(chosen);
   return {id:'advice-'+index+'-'+chosen.picks.map(p=>p.id+':'+p.market).join('|'),title:band.title,combo:chosen};
  }).filter((item):item is {id:string;title:string;combo:Combo}=>!!item);
+ if(recommendations.length)return recommendations;
+ // Si aucun combiné ne rentre dans les fourchettes de cotes, conserver le meilleur pari simple réellement validé.
+ const chosen=pool[0];
+ return [{id:'advice-single-'+chosen.id+'-'+chosen.market,title:'SÉLECTION SIMPLE',combo:{picks:[chosen],odds:chosen.odds,probability:chosen.probability}}];
 };
  
  const buildDailyParlay = (matches: Match[], seed: number, count: number): Combo | null => {
@@ -532,7 +536,7 @@ const checkForAppUpdate=async()=>{
  const [savedAdvice,setSavedAdvice]=useState<SavedAdvice[]>([]),[historyLoaded,setHistoryLoaded]=useState(false);
  const [expandedAdviceId,setExpandedAdviceId]=useState<string|null>(null);
  const historyRef=useRef<SavedAdvice[]>([]),historyWriteRef=useRef<Promise<void>>(Promise.resolve());
- useEffect(()=>{let active=true;(async()=>{try{const reset=await FileSystem.getInfoAsync(adviceResetFile);if(!reset.exists){historyRef.current=[];if(active)setSavedAdvice([]);await FileSystem.writeAsStringAsync(historyFile,JSON.stringify([]));await FileSystem.writeAsStringAsync(adviceResetFile,'2026-12-08');}else{const info=await FileSystem.getInfoAsync(historyFile);if(info.exists){const parsed=JSON.parse(await FileSystem.readAsStringAsync(historyFile));if(Array.isArray(parsed)){const byId=new Map<string,SavedAdvice>();for(const item of parsed){if(!item||!item.id||!Array.isArray(item.picks))continue;const key=[item.groupId,item.day,item.tier].join('|');const previous=byId.get(key);if(!previous||String(item.createdAt||'')>String(previous.createdAt||''))byId.set(key,item);}const clean=[...byId.values()].sort((a,b)=>String(b.createdAt||'').localeCompare(String(a.createdAt||'')));historyRef.current=clean;if(active)setSavedAdvice(clean);if(clean.length!==parsed.length)historyWriteRef.current=FileSystem.writeAsStringAsync(historyFile,JSON.stringify(clean)).catch(()=>{});}}}}catch(e){/* Historique absent ou illisible : démarrer avec une liste vide. */}finally{if(active)setHistoryLoaded(true);}})();return()=>{active=false;};},[]);
+ useEffect(()=>{let active=true;(async()=>{try{const reset=await FileSystem.getInfoAsync(adviceResetFile);if(!reset.exists){historyRef.current=[];if(active)setSavedAdvice([]);await FileSystem.writeAsStringAsync(historyFile,JSON.stringify([]));await FileSystem.writeAsStringAsync(adviceResetFile,'2026-12-19');}else{const info=await FileSystem.getInfoAsync(historyFile);if(info.exists){const parsed=JSON.parse(await FileSystem.readAsStringAsync(historyFile));if(Array.isArray(parsed)){const byId=new Map<string,SavedAdvice>();for(const item of parsed){if(!item||!item.id||!Array.isArray(item.picks))continue;const key=[item.groupId,item.day,item.tier].join('|');const previous=byId.get(key);if(!previous||String(item.createdAt||'')>String(previous.createdAt||''))byId.set(key,item);}const clean=[...byId.values()].sort((a,b)=>String(b.createdAt||'').localeCompare(String(a.createdAt||'')));historyRef.current=clean;if(active)setSavedAdvice(clean);if(clean.length!==parsed.length)historyWriteRef.current=FileSystem.writeAsStringAsync(historyFile,JSON.stringify(clean)).catch(()=>{});}}}}catch(e){/* Historique absent ou illisible : démarrer avec une liste vide. */}finally{if(active)setHistoryLoaded(true);}})();return()=>{active=false;};},[]);
  const saveAdvice=(groupId:string,tier:AdviceTier,combo:Combo|null,source:'auto'|'relance')=>{if(!combo||!combo.picks.length)return;const day=localDayKey();const signature=(picks:ComboPick[])=>JSON.stringify(picks.map(p=>({id:String(p.id),market:p.market,odds:p.odds,probability:p.probability})));const currentSignature=signature(combo.picks);const existingIndex=historyRef.current.findIndex(item=>item.groupId===groupId&&item.day===day&&item.tier===tier);const existing=existingIndex>=0?historyRef.current[existingIndex]:undefined;if(existing&&signature(existing.picks)===currentSignature)return;const createdAt=new Date().toISOString(),titles:Record<AdviceTier,string>={safe:'PRONO 1 · CONFIANCE ÉLEVÉE',medium:'PRONO 2 · BON POTENTIEL',high:'PRONO 3 · SÉLECTION DU JOUR',instinct:'PRONO 4',fun:'PRONO 5',value:'PRONO 6 · ALTERNATIVE'};const entry:SavedAdvice={id:createdAt+'-'+tier+'-'+groupId+'-'+(historyRef.current.length+1),createdAt,day,groupId,tier,title:titles[tier],odds:combo.odds,probability:combo.probability,picks:combo.picks.map(p=>({...p})),source};const next=historyRef.current.filter(item=>!(item.groupId===groupId&&item.day===day&&item.tier===tier));next.unshift(entry);next.sort((a,b)=>b.createdAt.localeCompare(a.createdAt));historyRef.current=next;setSavedAdvice(next);historyWriteRef.current=historyWriteRef.current.then(()=>FileSystem.writeAsStringAsync(historyFile,JSON.stringify(next))).catch(()=>{});};
  const [comboRelaunch,setComboRelaunch]=useState<Record<number,number>>({}); const [loading,setLoading]=useState(true),[refreshing,setRefreshing]=useState(false),[error,setError]=useState(''),[updatedAt,setUpdatedAt]=useState<string|null>(null),[apiOnline,setApiOnline]=useState(false),[clockNow,setClockNow]=useState(Date.now()),[auditMessage,setAuditMessage]=useState('');
  const auditRequestedRef=useRef(false);
