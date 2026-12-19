@@ -252,21 +252,21 @@ function liveText(m){
 }
 function liveFresh(m){if(!m||!['IN_PLAY','PAUSED','SUSPENDED'].includes(m.liveStatus))return true;const t=Date.parse(m.liveUpdatedAt||'');return Number.isFinite(t)&&Date.now()-t<=10*60*1000}
 function liveNode(m){if(!m.liveStatus||!liveFresh(m))return null;const st=effectiveLiveStatus(m),n=h('div','live-status '+(st==='PAUSED'?'paused':st==='FINISHED'?'finished':st==='IN_PLAY'?'':'other'),liveText(m));n.dataset.liveId=String(m.id);return n}
-function card(m){const [k,pk]=pick(m),c=chk(m),o25p=marketAwareOver25(m),sc=(m.scs?m.scs[0][0]:'').match(/(\d+)-(\d+)/)||(m.ia||'').match(/(\d)-(\d)/),ci=conf(m,pk),cf=['Confiance '+ci,ci>=65?'g':ci>=40?'y':''];
- const ring=h('div','ring',null,h('b',null,sc?sc[1]+' : '+sc[2]:'–'),h('span','pr','PRONO '+X(k)));ring.style.cssText='--p:'+Math.round(pk*100);
- const mp=marketAware1x2(m),shown=round3(mp),B=(l,p,on,label=pc(p))=>h('div','btn'+(on?' on':''),null,h('small',null,l),h('b',null,label)),
+function card(m){const reliable=hasReliableSample(m),[k,pk]=pick(m),c=chk(m),o25p=marketAwareOver25(m),sc=(m.scs?m.scs[0][0]:'').match(/(\d+)-(\d+)/)||(m.ia||'').match(/(\d)-(\d)/),ci=conf(m,pk),cf=['Confiance '+ci,ci>=65?'g':ci>=40?'y':''];
+ const ring=h('div','ring',null,h('b',null,sc?sc[1]+' : '+sc[2]:'–'),h('span','pr','PRONO '+(reliable?X(k):'—')));ring.style.cssText='--p:'+Math.round(pk*100);
+ const mp=reliable?marketAware1x2(m):[0,0,0],shown=reliable?round3(mp):['—','—','—'],B=(l,p,on,label=pc(p))=>h('div','btn'+(on?' on':''),null,h('small',null,l),h('b',null,label)),
   DC=[['1X',mp[0]+mp[1],'1N'],['X2',mp[1]+mp[2],'N2'],['1/2',mp[0]+mp[2],'12']].map(([l,p,c])=>h('div','tag'+(k==c?' on':''),l+' '+pc(p)));
  const vb=m.mkp&&m.raw&&[m.raw.p1-m.mkp[0],m.raw.pN-m.mkp[1],m.raw.p2-m.mkp[2]].some(x=>x>=.06),sh=h('button','shr','📤');sh.onclick=()=>share(m);
  const e=h('div','card',null,
   h('div','top',null,h('span','mu',leagueName(m.lg)+' · '+m.h),h('span','chips',null,vb?h('span','chip y','💎 Value'):null,h('span','chip '+cf[1],cf[0]),c&&h('span','chip '+(c.r?'g':'r'),c.r?'✓ GAGNÉ':'✗ PERDU'),sh)),
   h('div','teams',null,crest(m.hc,m.home),ring,crest(m.ac,m.away)),
-  h('div','row3',null,B('1',mp[0],k.includes('1'),shown[0]),B('X',mp[1],k.includes('N'),shown[1]),B('2',mp[2],k.includes('2'),shown[2])),
-  h('div','row3 dc',null,...DC),
-  h('div','gg',null,h('div','tag'+(m.btts>=.5?' on':''),'BTTS OUI '+pc(m.btts)),h('div','tag'+(m.btts<.5?' on':''),'BTTS NON '+pc(1-m.btts))));
+  reliable?h('div','row3',null,B('1',mp[0],k.includes('1'),shown[0]),B('X',mp[1],k.includes('N'),shown[1]),B('2',mp[2],k.includes('2'),shown[2])):h('p','ia','⚠️ Échantillon insuffisant : probabilités et pronostic masqués.'),
+  reliable?h('div','row3 dc',null,...DC):h('div',null,''),
+  reliable?h('div','gg',null,h('div','tag'+(m.btts>=.5?' on':''),'BTTS OUI '+pc(m.btts)),h('div','tag'+(m.btts<.5?' on':''),'BTTS NON '+pc(1-m.btts))):h('div',null,''));
  e.dataset.matchId=String(m.id);const live=liveNode(m);if(live)e.appendChild(live);
- if(m.o25!=null)e.appendChild(m.o15!=null?h('div','gg',null,h('div','tag'+(m.o15>=.5?' on':''),'+1,5 BUTS '+pc(m.o15)),h('div','tag'+(o25p>=.5?' on':''),'+2,5 BUTS '+pc(o25p))):h('div','gg',null,h('div','tag'+(o25p>=.5?' on':''),'+2,5 BUTS '+pc(o25p)),h('div','tag'+(o25p<.5?' on':''),'-2,5 BUTS '+pc(1-o25p))));
+ if(reliable&&m.o25!=null)e.appendChild(m.o15!=null?h('div','gg',null,h('div','tag'+(m.o15>=.5?' on':''),'+1,5 BUTS '+pc(m.o15)),h('div','tag'+(o25p>=.5?' on':''),'+2,5 BUTS '+pc(o25p))):h('div','gg',null,h('div','tag'+(o25p>=.5?' on':''),'+2,5 BUTS '+pc(o25p)),h('div','tag'+(o25p<.5?' on':''),'-2,5 BUTS '+pc(1-o25p))));
  const add=(l,kd,sd,p,lab)=>{const b=h('button','addb'+(hasBet(m,kd,sd)?' done':''),(hasBet(m,kd,sd)?'✓ ':'➕ ')+l);b.onclick=()=>addBet(m,kd,sd,lab,p);return b};
- e.appendChild(h('div','row3',null,add(X(k),'x2',k,pk,'Résultat '+X(k)),add('BTTS '+(m.btts>=.5?'oui':'non'),'btts',m.btts>=.5?'oui':'non',Math.max(m.btts,1-m.btts),'BTTS '+(m.btts>=.5?'oui':'non')),m.o25!=null?add(o25p>=.5?'+2,5':'-2,5','o25',o25p>=.5?'plus':'moins',Math.max(o25p,1-o25p),(o25p>=.5?'+2,5':'-2,5')+' buts'):h('div',null,'')));
+ if(reliable)e.appendChild(h('div','row3',null,add(X(k),'x2',k,pk,'Résultat '+X(k)),add('BTTS '+(m.btts>=.5?'oui':'non'),'btts',m.btts>=.5?'oui':'non',Math.max(m.btts,1-m.btts),'BTTS '+(m.btts>=.5?'oui':'non')),m.o25!=null?add(o25p>=.5?'+2,5':'-2,5','o25',o25p>=.5?'plus':'moins',Math.max(o25p,1-o25p),(o25p>=.5?'+2,5':'-2,5')+' buts'):h('div',null,'')));
  if(m.scs)e.appendChild(h('p','ia','🎯 Scores probables : '+m.scs.map(([x,p])=>x+' ('+pc(p)+')').join(' · ')));
  if(m.aiWhy)e.appendChild(h('p','ia','🧠 Mon analyse · confiance '+(m.aiConfidence||'–')+'/100 : '+m.aiWhy+(m.aiRisk?' Risque : '+m.aiRisk:'')));
  if(m.mk||m.auditMarketBlend){
