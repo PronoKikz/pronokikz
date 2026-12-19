@@ -71,6 +71,7 @@ const pp=x=>x<.1?(x*100).toFixed(1).replace('.',',')+'%':Math.round(x*100)+'%',p
 const X=s=>s==='12'?'1/2':s.replace(/N/g,'X'),nz=s=>String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]/g,'');
 const TD=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Paris'}).format(new Date());
 const EX=typeof EXPERTS!=='undefined'?EXPERTS:[];
+const hasReliableSample=m=>Array.isArray(m.ng)&&m.ng.length>=2&&m.ng.every(v=>Number.isFinite(v)&&v>=3);
 const marketAware1x2=m=>{
  const valid=a=>Array.isArray(a)&&a.length===3&&a.every(x=>Number.isFinite(x)&&x>=0)&&a.reduce((s,x)=>s+x,0)>0;
  const norm=a=>{const z=a.reduce((s,x)=>s+x,0);return a.map(x=>x/z)};
@@ -92,7 +93,7 @@ const marketAwareOver25=m=>{const model=m.o25;if(!Number.isFinite(model))return 
 const sg=m=>{const p=marketAware1x2(m);return [['1',p[0]],['N',p[1]],['2',p[2]]].sort((a,b)=>b[1]-a[1])[0]};
 const dc=m=>{const p=marketAware1x2(m);return [['1N',p[0]+p[1]],['N2',p[1]+p[2]],['12',p[0]+p[2]]]};
 const pf=(m,f)=>{const p=marketAware1x2(m);return f.split('').reduce((a,c)=>a+(c=='1'?p[0]:c=='N'?p[1]:p[2]),0)};
-const chooseResult=m=>{const p=marketAware1x2(m),rank=[['1',p[0]],['N',p[1]],['2',p[2]]].sort((a,b)=>b[1]-a[1]),best=rank[0],next=rank[1];
+const chooseResult=m=>{if(!hasReliableSample(m))return '';const p=marketAware1x2(m),rank=[['1',p[0]],['N',p[1]],['2',p[2]]].sort((a,b)=>b[1]-a[1]),best=rank[0],next=rank[1];
  if((best[0]==='1'||best[0]==='2')&&best[1]>=.56&&best[1]-next[1]>=.12)return best[0];
  if(best[0]==='N'&&best[1]>=.55)return 'N';
  return dc(m).sort((a,b)=>b[1]-a[1])[0][0];
@@ -110,7 +111,7 @@ function whyPick(m){if(m.aiWhy)return m.aiWhy+(m.aiRisk?' Risque identifié : '+
  return out+(extra.length?' '+extra.join(' '):'');
 }
 if(typeof EXTRA!=='undefined')EXTRA.forEach(x=>{if(!M.some(m=>m.id===x.id))M.push(x)});
-M.forEach(m=>{m.d=m.d||TD;const e=EX.find(x=>(x.id&&String(x.id)===String(m.id))||((nz(m.home).includes(x.h)||x.h.includes(nz(m.home)))&&(nz(m.away).includes(x.a)||x.a.includes(nz(m.away)))));
+M.forEach(m=>{m.d=m.d||TD;if(!m.r&&!hasReliableSample(m)){m.fin='';m.lowSample=true;return;}const e=EX.find(x=>(x.id&&String(x.id)===String(m.id))||((nz(m.home).includes(x.h)||x.h.includes(nz(m.home)))&&(nz(m.away).includes(x.a)||x.a.includes(nz(m.away)))));
  if(e&&Array.isArray(e.p)&&e.p.length===3&&e.p.every(v=>Number.isFinite(v)&&v>=0)){[m.p1,m.pN,m.p2]=e.p;m.expertManual=true;m.expertAdjusted=true;}
  if(m.expertManual||m.expertAdjusted||m.sv&&(m.lock||m.r||m.d<TD)){if(e){m.fin=e.fin||m.fin;m.ex=e.ex||m.ex;}return;}
  if(e&&e.aj){const k=Math.max(-.2,Math.min(.2,e.aj*.1));m.p1=Math.max(.02,m.p1+k);m.p2=Math.max(.02,m.p2-k);const t=m.p1+m.pN+m.p2;m.p1/=t;m.pN/=t;m.p2/=t}
@@ -121,12 +122,13 @@ function chk(m){if(!m.r)return null;const [a,b]=m.r,real=a>b?'1':a==b?'N':'2';
 function isOpen(m){if(m.r)return false;if(m.d>TD)return true;if(m.d<TD)return false;const [H,I]=m.h.split(':'),n=new Date();return n.getHours()*60+n.getMinutes()<+H*60+ +I}
 const mk=(m,l,p,kd,sd)=>({m:nm(m)+' ('+leagueName(m.lg)+')',k:nm(m),id:m.id,l,p,kd,sd});
 function legsSafe(m){
+ if(!hasReliableSample(m))return [];
  const p=marketAware1x2(m),opts=dc(m).map(([c,v])=>mk(m,(c==='1N'?teamName(m.home)+' ou nul':c==='N2'?teamName(m.away)+' ou nul':'pas de nul')+' ('+X(c)+')',v,'x2',c));
  const btts=m.btts>=.5?['BTTS oui',m.btts,'oui']:['BTTS non',1-m.btts,'non'];
  opts.push(mk(m,btts[0],btts[1],'btts',btts[2]));
  return opts.filter(x=>Number.isFinite(x.p)&&x.p>=.62).sort((a,b)=>b.p-a.p).slice(0,3);
 }
-function legsFun(m){return allLegs(m).sort((a,b)=>b.p-a.p).slice(0,2)}
+function legsFun(m){if(!hasReliableSample(m))return [];return allLegs(m).sort((a,b)=>b.p-a.p).slice(0,2)}
 function cands(list,mx,safe){const L=list.flatMap(safe?legsSafe:legsFun),nb=new Set(L.map(x=>x.k)).size,out=[],ok=(...a)=>new Set(a.map(x=>x.k)).size==a.length,want=safe?[Math.min(3,nb)]:[2,3];
  for(let i=0;i<L.length;i++)for(let j=i+1;j<L.length;j++){
   if(want.includes(2)&&ok(L[i],L[j])){const p=L[i].p*L[j].p;if(p<=mx)out.push({l:[L[i],L[j]],p})}
@@ -140,11 +142,11 @@ function box(cls,ti,legs,note,next,info){const p=legs.reduce((a,x)=>a*x.p,1),e=h
  e.appendChild(h('div','tot',null,h('span',null,'Cote totale théorique · modèle'),h('b',null,'~'+cote(p))));e.appendChild(h('p','ia','Probabilité estimée du combiné : '+pp(p)+'. Cotes théoriques calculées à partir des probabilités du modèle, pas des cotes bookmaker.'));if(note)e.appendChild(h('p','ia',note));
  if(legs.every(x=>x.kd&&x.id!=null)){const ab=h('button','chg','➕ Mettre ce combiné dans mes pronos');ab.onclick=()=>legsToBets(legs);e.appendChild(ab)}
  if(next){const b=h('button','chg','🔄 Autre combiné ('+info+')');b.onclick=next;e.appendChild(b)}A.appendChild(e);return e}
-function allLegs(m){const p=marketAware1x2(m),c=[[teamName(m.home)+' gagne',p[0],'x2','1'],['Match nul',p[1],'x2','N'],[teamName(m.away)+' gagne',p[2],'x2','2']];
+function allLegs(m){if(!hasReliableSample(m))return [];const p=marketAware1x2(m),c=[[teamName(m.home)+' gagne',p[0],'x2','1'],['Match nul',p[1],'x2','N'],[teamName(m.away)+' gagne',p[2],'x2','2']];
  dc(m).forEach(([side,prob])=>c.push([side==='1N'?teamName(m.home)+' ou nul':side==='N2'?teamName(m.away)+' ou nul':'Pas de match nul',prob,'x2',side]));
  c.push(['BTTS oui',m.btts,'btts','oui'],['BTTS non',1-m.btts,'btts','non']);
  if(m.o15!=null)c.push(['+1,5 buts',m.o15,'o15','plus']);return c.filter(x=>Number.isFinite(x[1])&&x[1]>=.58&&x[1]<1).map(([l,p,kd,sd])=>mk(m,l,p,kd,sd))}
-function favLegs(m){const p=marketAware1x2(m),best=chooseResult(m),o=[mk(m,best==='1'?teamName(m.home)+' gagne':best==='2'?teamName(m.away)+' gagne':best==='N'?'Match nul':best==='1N'?teamName(m.home)+' ou nul':best==='N2'?teamName(m.away)+' ou nul':'Pas de match nul',pf(m,best),'x2',best)];
+function favLegs(m){if(!hasReliableSample(m))return [];const p=marketAware1x2(m),best=chooseResult(m),o=[mk(m,best==='1'?teamName(m.home)+' gagne':best==='2'?teamName(m.away)+' gagne':best==='N'?'Match nul':best==='1N'?teamName(m.home)+' ou nul':best==='N2'?teamName(m.away)+' ou nul':'Pas de match nul',pf(m,best),'x2',best)];
  dc(m).forEach(([side,prob])=>o.push(mk(m,side==='1N'?teamName(m.home)+' ou nul':side==='N2'?teamName(m.away)+' ou nul':'Pas de match nul',prob,'x2',side)));
  o.push(mk(m,m.btts>=.5?'BTTS oui':'BTTS non',Math.max(m.btts,1-m.btts),'btts',m.btts>=.5?'oui':'non'));
  return o.filter(x=>Number.isFinite(x.p)&&x.p>=.58&&x.p<1)}
