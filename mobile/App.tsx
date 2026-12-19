@@ -22,7 +22,7 @@ const THEME_OPTIONS: {id:ThemeName;label:string;icon:string;hint:string}[] = [
 // Les données sont publiées automatiquement sur GitHub : aucun serveur sur le PC n'est nécessaire.
 const DATA_URL = 'https://raw.githubusercontent.com/PronoKikz/pronokikz/main/data.json';
 
-type Match = { id: string | number; lg?: string; home?: string; away?: string; d?: string; h?: string; hc?: string; ac?: string; liveStatus?:string; liveMinute?:number|null; liveAdded?:number|null; liveScore?:number[]|null; liveUpdatedAt?:string; p1?: number; pN?: number; p2?: number; mkp?: number[]; raw?: {p1?:number;pN?:number;p2?:number}; expertP?: number[]; btts?: number; o25?: number; mkOdds?: {h2h?:{home?:{price:number;bookmaker:string};draw?:{price:number;bookmaker:string};away?:{price:number;bookmaker:string}};totals?:{over25?:{price:number;bookmaker:string};under25?:{price:number;bookmaker:string}};btts?:{yes?:{price:number;bookmaker:string};no?:{price:number;bookmaker:string}}} | null; mkOddsAt?: string; r?: number[] | null; ia?: string; bt?: string; ex?: string; fin?: string; expertManual?: boolean; expertAdjusted?: boolean; lock?:boolean };
+type Match = { id: string | number; lg?: string; ng?:number[]; home?: string; away?: string; d?: string; h?: string; hc?: string; ac?: string; liveStatus?:string; liveMinute?:number|null; liveAdded?:number|null; liveScore?:number[]|null; liveUpdatedAt?:string; p1?: number; pN?: number; p2?: number; mkp?: number[]; raw?: {p1?:number;pN?:number;p2?:number}; expertP?: number[]; btts?: number; o25?: number; mkOdds?: {h2h?:{home?:{price:number;bookmaker:string};draw?:{price:number;bookmaker:string};away?:{price:number;bookmaker:string}};totals?:{over25?:{price:number;bookmaker:string};under25?:{price:number;bookmaker:string}};btts?:{yes?:{price:number;bookmaker:string};no?:{price:number;bookmaker:string}}} | null; mkOddsAt?: string; r?: number[] | null; ia?: string; bt?: string; ex?: string; fin?: string; expertManual?: boolean; expertAdjusted?: boolean; lock?:boolean };
 type Stats = { total: number; upcoming: number; finished: number; evaluated: number; correct: number; accuracy: number | null };
 type ProbabilityStats = { matches:number; accuracy:number|null; brier:number|null; logLoss:number|null };
 type ComparisonStats = { matches:number; modelAccuracy:number|null; modelBrier:number|null; modelLogLoss:number|null; marketAccuracy:number|null; marketBrier:number|null; marketLogLoss:number|null };
@@ -366,8 +366,7 @@ const buildFiveAdviceCombos = (matches: Match[], offsets: Record<number,number>)
  const candidates: ComboPick[] = [];
  matches.forEach(m => {
   if(!hasReliableModelData(m))return;
-  // Les conseils restent disponibles lorsque le flux de cotes est momentanément absent.
-  // Une cote de modèle est alors explicitement signalée comme théorique, jamais présentée comme une cote bookmaker.
+  // Les conseils ne sont générés que sur un échantillon suffisant et avec une cote bookmaker récente.
   const fresh=hasFreshMarketOdds(m,24),selectionRaw=normalizeSelection(m.fin),selection=selectionRaw==='2N'?'N2':selectionRaw;
   const [p1,pN,p2]=effective1x2(m),quotes=[m.mkOdds?.h2h?.home,m.mkOdds?.h2h?.draw,m.mkOdds?.h2h?.away];
   const base={id:String(m.id),match:(m.home||'?')+' – '+(m.away||'?'),league:displayLeagueName(m.lg),kickoff:dateLabel(m.d,m.h),analysis:m.ia,reason:m.ex||'Sélection reprise du pronostic affiché dans l’onglet Match.'};
