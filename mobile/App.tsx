@@ -92,6 +92,7 @@ const displayTeamName = (name?:string) => { if(!name)return name||''; return TEA
 const displayLeagueName = (name?:string) => String(name||'').toLocaleLowerCase('fr').includes('copa del rey') ? 'Coupe du Roi (Espagne)' : (name||'Compétition');
 const displayMatchName = (name?:string) => name ? name.split(' – ').map(displayTeamName).join(' – ') : '';
 
+const hasReliableModelData = (m:Match): boolean => Array.isArray(m.ng)&&m.ng.length>=2&&m.ng.every(v=>Number.isFinite(v)&&v>=3);
 const hasFreshMarketOdds = (m: Match, maxAgeHours = 24): boolean => { const stamp=m.mkOddsAt?Date.parse(m.mkOddsAt):NaN; const age=Date.now()-stamp; return Number.isFinite(stamp)&&age>=-5*60*1000&&age<=maxAgeHours*60*60*1000; };
 const effective1x2 = (m: Match): [number,number,number] => {
  const source=m.expertP&&m.expertP.length===3?m.expertP:(m.expertManual||m.expertAdjusted?[m.p1??0,m.pN??0,m.p2??0]:m.raw&&[m.raw.p1,m.raw.pN,m.raw.p2].every(Number.isFinite)?[m.raw.p1!,m.raw.pN!,m.raw.p2!]:[m.p1??0,m.pN??0,m.p2??0]);
@@ -117,7 +118,7 @@ const recalibrateFromFreshMarket = (m:Match):Match => {
  const fin=(best[0]==='1'||best[0]==='2')&&best[1]>=.56&&best[1]-next[1]>=.12?best[0]:best[0]==='N'&&best[1]>=.55?'N':doubles[0][0];
  return {...m,fin};
 };
-const prediction = (m: Match) => { if (m.p1 == null || m.pN == null || m.p2 == null) return 'Analyse indisponible'; const [p1,pN,p2]=effective1x2(m),best = Math.max(p1,pN,p2); return best === p1 ? '1 — domicile' : best === pN ? 'N — nul' : '2 — extérieur'; };
+const prediction = (m: Match) => { if(!hasReliableModelData(m))return 'Analyse insuffisante — échantillon trop faible'; if (m.p1 == null || m.pN == null || m.p2 == null) return 'Analyse indisponible'; const [p1,pN,p2]=effective1x2(m),best = Math.max(p1,pN,p2); return best === p1 ? '1 — domicile' : best === pN ? 'N — nul' : '2 — extérieur'; };
 const normalizeSelection = (value?: string) => String(value || '').toUpperCase().replace(/X/g,'N').replace(/[\s/|+_-]/g,'');
 const predictionCorrect = (m: Match): boolean | null => {
  if (!m.r || m.r.length !== 2 || !Number.isFinite(m.r[0]) || !Number.isFinite(m.r[1])) return null;
@@ -130,7 +131,7 @@ const predictionCorrect = (m: Match): boolean | null => {
  return predicted === actual;
 };
 const formatSelection = (value?: string) => value ? value.replace(/^(1N|N2|12)$/, x => x.split('').join('/')) : '';
-const displayedPrediction = (m: Match) => formatSelection(m.fin) || prediction(m);
+const displayedPrediction = (m: Match) => !hasReliableModelData(m) ? prediction(m) : formatSelection(m.fin) || prediction(m);
 type ComboPick = { id: string; match: string; league: string; kickoff: string; market: string; probability: number; odds: number; bookmaker: string; oddsAt?: string; estimated?: boolean; edge?:number; analysis?:string; reason?:string };
 const pickRationale = (p:ComboPick) => p.reason || (p.edge!=null ? 'Le modèle estime cette sélection à '+Math.round(p.probability*100)+' %, avec un écart de '+(p.edge*100).toFixed(1)+' points par rapport au marché. Le signal est retenu uniquement si la cote et les données sont suffisamment récentes.' : p.estimated ? 'Cette combinaison est indicative : sa cote est calculée à partir des marchés disponibles et ne correspond pas à une offre MyBet officielle.' : 'Cette sélection est issue du classement du modèle et de la comparaison avec le marché. Elle reste une estimation, pas une certitude.');
 type Combo = { picks: ComboPick[]; odds: number; probability: number };
@@ -140,6 +141,7 @@ type SavedAdvice = { id:string; createdAt:string; day:string; groupId:string; ti
 const buildCombo = (matches: Match[], min: number, max: number, seed: number, minProbability = 0.35, allowEstimated = true): Combo | null => {
  const byMatch: ComboPick[][] = [];
  matches.forEach(m => {
+  if(!hasReliableModelData(m))return;
   const [p1,pN,p2]=effective1x2(m),fresh=hasFreshMarketOdds(m,12),base={id:String(m.id),match:(m.home||'?')+' – '+(m.away||'?'),league:displayLeagueName(m.lg),kickoff:dateLabel(m.d,m.h)};
   const markets: ComboPick[] = [];
   const advised=normalizeSelection(m.fin);
@@ -204,6 +206,7 @@ const buildMyBetCombo = (matches: Match[], seed: number): Combo | null => {
  const myBets: ComboPick[] = [];
  const otherPicks: ComboPick[][] = [];
  matches.forEach(m=>{
+  if(!hasReliableModelData(m))return;
   const fresh=hasFreshMarketOdds(m,12);
   if(!fresh)return;
   const [p1,pN,p2]=effective1x2(m);
@@ -338,7 +341,7 @@ const buildDailyQualityPicks = (matches: Match[], offsets: Record<number,number>
 const buildDailyLongshotPicks = (matches: Match[], offsets: Record<number,number>, maxPicks = 3) => {
  const candidates: ComboPick[] = [];
  matches.forEach(m => {
-  if(!hasFreshMarketOdds(m,12)) return;
+  if(!hasReliableModelData(m)||!hasFreshMarketOdds(m,12)) return;
   const [p1,pN,p2]=effective1x2(m),base={id:String(m.id),match:(m.home||'?')+' – '+(m.away||'?'),league:displayLeagueName(m.lg),kickoff:dateLabel(m.d,m.h)};
   const add=(market:string,probability:number,quote?:{price:number;bookmaker:string},marketProbability?:number)=>{
    if(!quote||!Number.isFinite(quote.price)||quote.price<5||quote.price>20)return;
@@ -362,19 +365,19 @@ const buildDailyLongshotPicks = (matches: Match[], offsets: Record<number,number
 const buildFiveAdviceCombos = (matches: Match[], offsets: Record<number,number>) => {
  const candidates: ComboPick[] = [];
  matches.forEach(m => {
+  if(!hasReliableModelData(m))return;
   // Les conseils restent disponibles lorsque le flux de cotes est momentanément absent.
   // Une cote de modèle est alors explicitement signalée comme théorique, jamais présentée comme une cote bookmaker.
   const fresh=hasFreshMarketOdds(m,24),selectionRaw=normalizeSelection(m.fin),selection=selectionRaw==='2N'?'N2':selectionRaw;
   const [p1,pN,p2]=effective1x2(m),quotes=[m.mkOdds?.h2h?.home,m.mkOdds?.h2h?.draw,m.mkOdds?.h2h?.away];
   const base={id:String(m.id),match:(m.home||'?')+' – '+(m.away||'?'),league:displayLeagueName(m.lg),kickoff:dateLabel(m.d,m.h),analysis:m.ia,reason:m.ex||'Sélection reprise du pronostic affiché dans l’onglet Match.'};
   const add=(market:string,probability:number,quote?:{price:number;bookmaker:string})=>{
+   if(!fresh||!quote||!Number.isFinite(quote.price)||quote.price<=1.01)return;
    if(!Number.isFinite(probability)||probability<0.48||probability>0.94)return;
-   const usableQuote=fresh&&quote&&Number.isFinite(quote.price)&&quote.price>1.01?quote:undefined;
-   const odds=usableQuote?usableQuote.price:1/probability;
-   if(!Number.isFinite(odds)||odds<=1.01)return;
-   candidates.push({...base,market,probability,odds,bookmaker:usableQuote?(usableQuote.bookmaker||'Marché bookmaker'):'Cote théorique du modèle',oddsAt:usableQuote?m.mkOddsAt:undefined,estimated:!usableQuote});
+   candidates.push({...base,market,probability,odds:quote.price,bookmaker:quote.bookmaker||'Marché bookmaker',oddsAt:m.mkOddsAt,estimated:false});
   };
   if(selection==='1')add('Victoire domicile (1)',p1,quotes[0]);
+  else if(selection==='N')add('Match nul (N)',pN,quotes[1]);
   else if(selection==='2')add('Victoire extérieure (2)',p2,quotes[2]);
   else if(selection==='1N'||selection==='N2'||selection==='12'){
    const probability=selection==='1N'?p1+pN:selection==='N2'?pN+p2:p1+p2;
@@ -387,8 +390,8 @@ const buildFiveAdviceCombos = (matches: Match[], offsets: Record<number,number>)
   }
   // BTTS uniquement si la probabilité est très élevée ; cote réelle si récente, sinon théorique.
   if(m.btts!=null&&Number.isFinite(m.btts)){
-   if(m.btts>=0.78&&m.btts<=0.96)add('Les 2 équipes marquent : OUI',m.btts,fresh?m.mkOdds?.btts?.yes:undefined);
-   if(1-m.btts>=0.78&&1-m.btts<=0.96)add('Les 2 équipes marquent : NON',1-m.btts,fresh?m.mkOdds?.btts?.no:undefined);
+   if(m.btts>=0.78&&m.btts<=0.96)add('Les 2 équipes marquent : OUI',m.btts,m.mkOdds?.btts?.yes);
+   if(1-m.btts>=0.78&&1-m.btts<=0.96)add('Les 2 équipes marquent : NON',1-m.btts,m.mkOdds?.btts?.no);
   }
  });
  if(candidates.length<2)return [];
@@ -411,7 +414,7 @@ const buildFiveAdviceCombos = (matches: Match[], offsets: Record<number,number>)
  const buildDailyParlay = (matches: Match[], seed: number, count: number): Combo | null => {
  const candidates: ComboPick[]=[];
  matches.forEach(m=>{
-  if(!hasFreshMarketOdds(m,12))return;
+  if(!hasReliableModelData(m)||!hasFreshMarketOdds(m,12))return;
   const [p1,pN,p2]=effective1x2(m);
   const base={id:String(m.id),match:(m.home||'?')+' – '+(m.away||'?'),league:displayLeagueName(m.lg),kickoff:dateLabel(m.d,m.h),analysis:m.ia,reason:m.ex};
   const add=(market:string,probability:number,quote?:{price:number;bookmaker:string},marketProbability?:number)=>{
