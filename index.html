@@ -71,7 +71,7 @@ const pp=x=>x<.1?(x*100).toFixed(1).replace('.',',')+'%':Math.round(x*100)+'%',p
 const X=s=>s==='12'?'1/2':s.replace(/N/g,'X'),nz=s=>String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]/g,'');
 const TD=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Paris'}).format(new Date());
 const EX=typeof EXPERTS!=='undefined'?EXPERTS:[];
-const hasReliableSample=m=>Array.isArray(m.ng)&&m.ng.length>=2&&m.ng.every(v=>Number.isFinite(v)&&v>=3);
+const hasReliableSample=m=>{const sample=Array.isArray(m.ng)&&m.ng.length>=2&&m.ng.every(v=>Number.isFinite(v)&&v>=3);const cup=m&&m.lg==='Coupe de France'&&[m.p1,m.pN,m.p2].every(v=>Number.isFinite(v)&&v>=0)&&Math.abs(m.p1+m.pN+m.p2-1)<.03&&Number.isFinite(m.btts)&&Number.isFinite(m.o25);return sample||cup};
 const marketAware1x2=m=>{
  const valid=a=>Array.isArray(a)&&a.length===3&&a.every(x=>Number.isFinite(x)&&x>=0)&&a.reduce((s,x)=>s+x,0)>0;
  const norm=a=>{const z=a.reduce((s,x)=>s+x,0);return a.map(x=>x/z)};
