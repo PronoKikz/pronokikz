@@ -87,7 +87,7 @@ const EXPERTS=[
 {h:"monaco",a:"lincolnredimps",p:[0.919,0.057,0.023],fin:"1",ex:"Contrôle marché du 17/12/2026 : probabilités 1N2 recalées sur le consensus de cotes sans marge disponible avant le match. Estimation indicative, à ne pas considérer comme garantie.",bt:""}
 {h:"fiorentina",a:"bologna",d:"2026-12-20",p:[0.43,0.28,0.29],fin:"1",ex:"Correction 20/12 : consensus bookmaker consulté avant le match, Fiorentina 43 %, nul 28 %, Bologne 29 %. Le modèle brut surestimait Bologne."},
 {h:"castanet",a:"marseille",d:"2026-12-20",p:[0.01,0.08,0.91],fin:"2",ex:"Rue des Joueurs, 20/12/2026 : Castanet 1 %, nul 8 %, Marseille 91 %."},
-{h:"lyon",a:"asnancy lorraine",d:"2026-12-20",p:[0.7241,0.178,0.0979],fin:"1",ex:"SportyTrader 20/12/2026 : Lyon 72,41 %, nul 17,8 %, Nancy 9,79 % ; Rue des Joueurs désigne également Lyon favori."},
+{h:"lyon",a:"asnancylorraine",d:"2026-12-20",p:[0.7241,0.178,0.0979],fin:"1",ex:"SportyTrader 20/12/2026 : Lyon 72,41 %, nul 17,8 %, Nancy 9,79 % ; Rue des Joueurs désigne également Lyon favori."},
 {h:"parisfc",a:"sochaux",d:"2026-12-20",p:[0.76,0.16,0.07],fin:"1",ex:"Le Figaro Paris Sportifs, 20/12/2026 : Paris FC 76 %, nul 16 %, Sochaux 7 % (probabilités normalisées)."},
 {h:"sablefc",a:"staderennais",d:"2026-12-20",p:[0.06,0.1,0.84],fin:"2",ex:"Rue des Joueurs, 20/12/2026 : Sablé 6 %, nul 10 %, Rennes 84 %."},
 {h:"valenciennes",a:"lille",d:"2026-12-20",p:[0.0937,0.1711,0.7351],fin:"2",ex:"SportyTrader, 20/12/2026 : Valenciennes 9,37 %, nul 17,11 %, Lille 73,51 %."},
