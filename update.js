@@ -116,7 +116,7 @@ const { buildHistoryEntry, isTemporallyVerified } = require('./history');
 // Avis d'experts : lus dans expert.js et appliqués AVANT le coup d'envoi seulement
 let EXPL=[],MANUAL_EXTRA=[];try{const cfg=require('vm').runInNewContext(fs.readFileSync('expert.js','utf8')+';({EXPERTS,EXTRA})')||{};EXPL=cfg.EXPERTS||[];MANUAL_EXTRA=cfg.EXTRA||[]}catch(e){console.log('expert.js illisible : '+e.message)}
 function applyExperts(m){
- const e=EXPL.find(x=>x&&typeof x==='object'&&same(m.home,x.h)&&same(m.away,x.a));
+ const e=EXPL.find(x=>x&&typeof x==='object'&&(!x.d||x.d===m.d)&&same(m.home,x.h)&&same(m.away,x.a));
  let model=m.raw&&[m.raw.p1,m.raw.pN,m.raw.p2].every(Number.isFinite)?[m.raw.p1,m.raw.pN,m.raw.p2]:(Array.isArray(m.b0)?m.b0.slice(0,3):[m.p1,m.pN,m.p2]),expertAdjusted=false;
  if(e&&Array.isArray(e.p)&&e.p.length===3&&e.p.every(v=>Number.isFinite(v)&&v>=0)){const z=e.p.reduce((a,b)=>a+b,0);if(z>0){model=e.p.map(v=>v/z);expertAdjusted=true;}}
  else if(e&&Number.isFinite(e.aj)&&e.aj!==0){const k=Math.max(-.2,Math.min(.2,e.aj*.1));model[0]=Math.max(.02,model[0]+k);model[2]=Math.max(.02,model[2]-k);const z=model.reduce((a,b)=>a+b,0);if(z>0)model=model.map(v=>v/z);expertAdjusted=true;}
