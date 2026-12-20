@@ -34,6 +34,23 @@ function parseOddsTimestamp(value) {
   const parsed=Date.parse(value);
   return Number.isFinite(parsed)?parsed:null;
 }
+function restoreModelOnly(match) {
+  const base=Array.isArray(match.expertP)&&match.expertP.length===3&&match.expertP.every(Number.isFinite)
+    ?match.expertP
+    :match.raw&&[match.raw.p1,match.raw.pN,match.raw.p2].every(Number.isFinite)
+      ?[match.raw.p1,match.raw.pN,match.raw.p2]:null;
+  if(!base)return;
+  const total=base.reduce((a,b)=>a+b,0);
+  if(!(total>0)||base.some(v=>v<0))return;
+  const p=base.map(v=>Math.round(v/total*1000)/1000);
+  [match.p1,match.pN,match.p2]=p;
+  match.b0=p;
+  const rank=[['1',p[0]],['N',p[1]],['2',p[2]]].sort((a,b)=>b[1]-a[1]);
+  const doubles=[['1N',p[0]+p[1]],['N2',p[1]+p[2]],['12',p[0]+p[2]]].sort((a,b)=>b[1]-a[1]);
+  match.fin=(rank[0][0]!=='N'&&rank[0][1]>=.56&&rank[0][1]-rank[1][1]>=.12)?rank[0][0]:(rank[0][0]==='N'&&rank[0][1]>=.55?'N':doubles[0][0]);
+  match.expertMarketBlend=false;
+  delete match.marketP;
+}
 async function fetchFootballOddsApi() {
   const key=process.env.FOOTBALLODDS_API_KEY;
   if(!key){console.log('FootballOddsAPI ignorée : clé API absente, aucune donnée de démonstration utilisée.');return [];}
@@ -84,7 +101,8 @@ for (const m of due) {
   checked++;
   if(!ev) {
     m.marketStatus='unmatched';
-    delete m.mkOddsAt; delete m.mkOdds; delete m.mk; delete m.mkp; delete m.marketP;
+    delete m.mkOddsAt; delete m.mkOdds; delete m.mk; delete m.mkp; delete m.marketP; delete m.marketSource; delete m.marketFeeds;
+    restoreModelOnly(m);
     unmatched++;
     console.log('Aucune correspondance de cotes : '+m.home+' - '+m.away+' ('+m.lg+')');
     continue;
@@ -95,7 +113,8 @@ for (const m of due) {
   const oddsAt=parseOddsTimestamp(ev.oddsAt);
   if(!Number.isFinite(kickoffAt)||!oddsAt||oddsAt>=kickoffAt||oddsAt>Date.now()+5*60*1000) {
     m.marketStatus='unverified-time';
-    delete m.mkOddsAt; delete m.mk; delete m.mkp; delete m.marketP;
+    delete m.mkOddsAt; delete m.mkOdds; delete m.mk; delete m.mkp; delete m.marketP; delete m.marketSource; delete m.marketFeeds;
+    restoreModelOnly(m);
     console.log('Cotes ignorées (horodatage non vérifiable ou postérieur au coup d’envoi) : '+m.home+' - '+m.away);
     unmatched++;
     continue;
@@ -117,12 +136,14 @@ for (const m of due) {
       matched++;
     } else {
       m.marketStatus='quotes-incomplete';
-      delete m.mkOddsAt; delete m.mk; delete m.mkp; delete m.marketP;
+      delete m.mkOddsAt; delete m.mkOdds; delete m.mk; delete m.mkp; delete m.marketP; delete m.marketSource; delete m.marketFeeds;
+      restoreModelOnly(m);
       incomplete++;
     }
   } else {
     m.marketStatus='quotes-incomplete';
-    delete m.mkOddsAt; delete m.mk; delete m.mkp; delete m.marketP;
+    delete m.mkOddsAt; delete m.mkOdds; delete m.mk; delete m.mkp; delete m.marketP; delete m.marketSource; delete m.marketFeeds;
+    restoreModelOnly(m);
     incomplete++;
   }
 }
