@@ -23,7 +23,7 @@ function findOddsMatch(events,home,away) {
     quotes:reverse.quotes?{h2h:reverse.quotes.h2h?{home:reverse.quotes.h2h.away,draw:reverse.quotes.h2h.draw,away:reverse.quotes.h2h.home}:reverse.quotes.h2h,totals:reverse.quotes.totals}:reverse.quotes};
 }
 
-// Second source: FootballOddsAPI (demo fallback is delayed by 15 minutes).
+// Second source: FootballOddsAPI. Never use its demo feed as market evidence.
 function parseOddsTimestamp(value) {
   if (typeof value === 'number' || (typeof value === 'string' && /^\\d+(\\.\\d+)?$/.test(value.trim()))) {
     let n=Number(value);
@@ -35,7 +35,8 @@ function parseOddsTimestamp(value) {
   return Number.isFinite(parsed)?parsed:null;
 }
 async function fetchFootballOddsApi() {
-  const key=process.env.FOOTBALLODDS_API_KEY||'demo';
+  const key=process.env.FOOTBALLODDS_API_KEY;
+  if(!key){console.log('FootballOddsAPI ignorée : clé API absente, aucune donnée de démonstration utilisée.');return [];}
   const res=await fetch('https://footballoddsapi.com/v1/odds',{headers:{'X-Api-Key':key,Accept:'application/json'}});
   if(!res.ok) throw new Error('FootballOddsAPI HTTP '+res.status);
   const data=await res.json();
@@ -74,7 +75,7 @@ async function fetchOdds() {
 const [primaryEvents,secondaryEvents] = await Promise.allSettled([fetchOdds(),fetchFootballOddsApi()]);
 const primary=primaryEvents.status==='fulfilled'?primaryEvents.value:[];
 const secondary=secondaryEvents.status==='fulfilled'?secondaryEvents.value:[];
-console.log('Sources cotes : APIFootball '+primary.length+' fixtures ; FootballOddsAPI '+secondary.length+' fixtures'+(secondaryEvents.status==='rejected'?' (erreur: '+secondaryEvents.reason.message+')': ' (dont démonstration éventuellement retardée de 15 min).'));
+console.log('Sources cotes : APIFootball '+primary.length+' fixtures ; FootballOddsAPI '+secondary.length+' fixtures'+(secondaryEvents.status==='rejected'?' (erreur: '+secondaryEvents.reason.message+')':(!process.env.FOOTBALLODDS_API_KEY?' (source ignorée : clé absente)':''))+'.');
 const events=[...primary,...secondary];
 let checked=0,matched=0,incomplete=0,unmatched=0;
 for (const m of due) {
