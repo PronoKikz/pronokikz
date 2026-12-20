@@ -129,7 +129,7 @@ for (const m of due) {
       const market=ev.p.map(x=>x/marketTotal),probs=model.map((x,i)=>0.30*x/total+0.70*market[i]);
       const sum=probs.reduce((a,x)=>a+x,0),final=probs.map(x=>Math.round(x/sum*1000)/1000);
       m.mk=1;m.mkOddsAt=new Date(oddsAt).toISOString();m.mkp=market.map(x=>Math.round(x*1000)/1000);
-      m.b0=final;[m.p1,m.pN,m.p2]=final;m.marketStatus='matched';m.marketP=m.mkp;
+      m.b0=final;[m.p1,m.pN,m.p2]=final;m.marketStatus=ev.quotes?'matched':'probabilities-only';m.marketP=m.mkp;
       const ranked=[['1',m.p1],['N',m.pN],['2',m.p2]].sort((a,b)=>b[1]-a[1]),dc=[['1N',m.p1+m.pN],['N2',m.pN+m.p2],['12',m.p1+m.p2]].sort((a,b)=>b[1]-a[1])[0];
       m.fin=((ranked[0][0]==='1'||ranked[0][0]==='2')&&ranked[0][1]>=.56&&ranked[0][1]-ranked[1][1]>=.12)?ranked[0][0]:(ranked[0][0]==='N'&&ranked[0][1]>=.55?'N':dc[0]);
       if(ev.o!=null&&base.o25!=null)m.o25=Math.round((0.30*base.o25+0.70*ev.o)*1000)/1000;
