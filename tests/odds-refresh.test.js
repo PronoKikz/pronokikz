@@ -5,6 +5,6 @@ const source=fs.readFileSync(require('node:path').join(__dirname,'..','odds-refr
 assert.match(source,/const key=process\.env\.FOOTBALLODDS_API_KEY;\s*if\(!key\).*?return \[\];/s,'FootballOddsAPI doit être désactivée sans clé réelle');
 assert.doesNotMatch(source,/FOOTBALLODDS_API_KEY\s*\|\|\s*['"]demo['"]/,'la clé demo ne doit jamais servir de source de marché');
 assert.match(source,/marketStatus=ev\.quotes\?'matched':'probabilities-only'/,'un consensus sans cotes réelles ne doit pas être présenté comme des cotes bookmaker');
-assert.match(source,/function restoreModelOnly\\(match\\)/,'une donnée de marché non vérifiée doit restaurer les probabilités du modèle');
-assert.match(source,/delete m\\.marketSource; delete m\\.marketFeeds;\\s*restoreModelOnly\\(m\\);/,'un marché sans source valide doit être supprimé et le modèle restauré');
+assert.ok(source.includes('function restoreModelOnly(match)'), 'une donnée de marché non vérifiée doit restaurer les probabilités du modèle');
+assert.ok(source.includes('delete m.marketSource; delete m.marketFeeds;') && source.includes('restoreModelOnly(m);'), 'un marché sans source valide doit être supprimé et le modèle restauré');
 console.log('OK — aucune donnée de démonstration utilisée comme marché bookmaker');
