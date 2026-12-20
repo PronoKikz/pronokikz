@@ -87,15 +87,15 @@ const EXPERTS=[
 {h:"monaco",a:"lincolnredimps",p:[0.919,0.057,0.023],fin:"1",ex:"Contrôle marché du 17/12/2026 : probabilités 1N2 recalées sur le consensus de cotes sans marge disponible avant le match. Estimation indicative, à ne pas considérer comme garantie.",bt:""}
 {h:"fiorentina",a:"bologna",d:"2026-12-20",p:[0.43,0.28,0.29],fin:"1",ex:"Correction 20/12 : consensus bookmaker consulté avant le match, Fiorentina 43 %, nul 28 %, Bologne 29 %. Le modèle brut surestimait Bologne."},
 {h:"castanet",a:"marseille",d:"2026-12-20",p:[0.01,0.08,0.91],fin:"2",ex:"Rue des Joueurs, 20/12/2026 : Castanet 1 %, nul 8 %, Marseille 91 %."},
-{h:"lyon",a:"as nancy lorraine",d:"2026-12-20",p:[0.7241,0.178,0.0979],fin:"1",ex:"SportyTrader 20/12/2026 : Lyon 72,41 %, nul 17,8 %, Nancy 9,79 % ; Rue des Joueurs désigne également Lyon favori."},
-{h:"paris fc",a:"sochaux",d:"2026-12-20",p:[0.76,0.16,0.07],fin:"1",ex:"Le Figaro Paris Sportifs, 20/12/2026 : Paris FC 76 %, nul 16 %, Sochaux 7 % (probabilités normalisées)."},
-{h:"sable fc",a:"stade rennais",d:"2026-12-20",p:[0.06,0.1,0.84],fin:"2",ex:"Rue des Joueurs, 20/12/2026 : Sablé 6 %, nul 10 %, Rennes 84 %."},
+{h:"lyon",a:"asnancy lorraine",d:"2026-12-20",p:[0.7241,0.178,0.0979],fin:"1",ex:"SportyTrader 20/12/2026 : Lyon 72,41 %, nul 17,8 %, Nancy 9,79 % ; Rue des Joueurs désigne également Lyon favori."},
+{h:"parisfc",a:"sochaux",d:"2026-12-20",p:[0.76,0.16,0.07],fin:"1",ex:"Le Figaro Paris Sportifs, 20/12/2026 : Paris FC 76 %, nul 16 %, Sochaux 7 % (probabilités normalisées)."},
+{h:"sablefc",a:"staderennais",d:"2026-12-20",p:[0.06,0.1,0.84],fin:"2",ex:"Rue des Joueurs, 20/12/2026 : Sablé 6 %, nul 10 %, Rennes 84 %."},
 {h:"valenciennes",a:"lille",d:"2026-12-20",p:[0.0937,0.1711,0.7351],fin:"2",ex:"SportyTrader, 20/12/2026 : Valenciennes 9,37 %, nul 17,11 %, Lille 73,51 %."},
-{h:"bressuire",a:"anglet genets",d:"2026-12-20",p:[0.334,0.285,0.381],fin:"12",ex:"Estimation statistique interne faute de pronostic externe 1N2 vérifié ; échantillon très limité, confiance faible."},
-{h:"fc fleury 91",a:"concarneau",d:"2026-12-20",p:[0.452,0.277,0.271],fin:"12",ex:"Estimation statistique interne faute de pronostic externe 1N2 vérifié ; échantillon très limité, confiance faible."},
-{h:"pays de saint omer",a:"racing besancon",d:"2026-12-20",p:[0.18,0.28,0.54],fin:"N2",ex:"Rue des Joueurs, 20/12/2026 : Saint-Omer 18 %, nul 28 %, Racing Besançon 54 %."},
-{h:"riviera",a:"as monaco",d:"2026-12-20",p:[0.01,0.02,0.97],fin:"2",ex:"Rue des Joueurs, 20/12/2026 : Riviera 1 %, nul 2 %, Monaco 97 %."},
-{h:"us marseille endoume",a:"bourg-peronnas",d:"2026-12-20",p:[0.11,0.23,0.66],fin:"2",ex:"Rue des Joueurs, 20/12/2026 : Endoume 11 %, nul 23 %, Bourg-en-Bresse 66 % ; l'article estime toutefois Endoume capable de se qualifier."},
+{h:"bressuire",a:"angletgenets",d:"2026-12-20",p:[0.334,0.285,0.381],fin:"12",ex:"Estimation statistique interne faute de pronostic externe 1N2 vérifié ; échantillon très limité, confiance faible."},
+{h:"fcfleury91",a:"concarneau",d:"2026-12-20",p:[0.452,0.277,0.271],fin:"12",ex:"Estimation statistique interne faute de pronostic externe 1N2 vérifié ; échantillon très limité, confiance faible."},
+{h:"paysdesaintomer",a:"racingbesancon",d:"2026-12-20",p:[0.18,0.28,0.54],fin:"N2",ex:"Rue des Joueurs, 20/12/2026 : Saint-Omer 18 %, nul 28 %, Racing Besançon 54 %."},
+{h:"riviera",a:"asmonaco",d:"2026-12-20",p:[0.01,0.02,0.97],fin:"2",ex:"Rue des Joueurs, 20/12/2026 : Riviera 1 %, nul 2 %, Monaco 97 %."},
+{h:"usmarseilleendoume",a:"bourgperonnas",d:"2026-12-20",p:[0.11,0.23,0.66],fin:"2",ex:"Rue des Joueurs, 20/12/2026 : Endoume 11 %, nul 23 %, Bourg-en-Bresse 66 % ; l'article estime toutefois Endoume capable de se qualifier."},
 {h:"lens",a:"reipertswiller",d:"2026-12-20",p:[0.97,0.02,0.01],fin:"1",ex:"Rue des Joueurs, 20/12/2026 : Lens 97 %, nul 2 %, Reipertswiller 1 %."}
 ];
 // Combiné conseillé choisi à la main (facultatif). Si vide, l'appli choisit le plus sûr.
