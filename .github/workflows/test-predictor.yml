@@ -17,6 +17,7 @@ jobs:
         with:
           node-version: 22
       - run: node --check update.js
+      - run: node --check expert.js
       - run: node --check live.js
       - run: node --check predictor.js
       - run: node --check scorer.js
