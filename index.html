@@ -480,7 +480,7 @@ $('auditBtn').onclick=async()=>{
   const latest=JSON.parse(match[1]);if(!Array.isArray(latest))throw new Error('Liste des matchs invalide.');
   const upcoming=latest.filter(m=>m.d>=TD&&!m.r&&!m.lock);
   M.splice(0,M.length,...latest);
-  M.forEach(m=>{const e=EX.find(x=>(x.id&&String(x.id)===String(m.id))||((nz(m.home).includes(x.h)||x.h.includes(nz(m.home)))&&(nz(m.away).includes(x.a)||x.a.includes(nz(m.away)))));if(e&&Array.isArray(e.p)&&e.p.length===3&&e.p.every(v=>Number.isFinite(v)&&v>=0)){[m.p1,m.pN,m.p2]=e.p;m.expertManual=true;m.expertAdjusted=true;m.expertP=e.p.map(v=>v/e.p.reduce((a,b)=>a+b,0));m.fin=e.fin||m.fin;m.ex=e.ex||m.ex;}});
+  M.forEach(m=>{const e=EX.find(x=>(!x.d||x.d===m.d)&&((x.id&&String(x.id)===String(m.id))||((nz(m.home).includes(x.h)||x.h.includes(nz(m.home)))&&(nz(m.away).includes(x.a)||x.a.includes(nz(m.away))))));if(e&&Array.isArray(e.p)&&e.p.length===3&&e.p.every(v=>Number.isFinite(v)&&v>=0)){[m.p1,m.pN,m.p2]=e.p;m.expertManual=true;m.expertAdjusted=true;m.expertP=e.p.map(v=>v/e.p.reduce((a,b)=>a+b,0));m.fin=e.fin||m.fin;m.ex=e.ex||m.ex;}});
   const fresh=upcoming.filter(m=>{const t=Date.parse(m.mkOddsAt||'');const age=Date.now()-t;return Number.isFinite(t)&&age>=-300000&&age<=24*60*60*1000&&Array.isArray(m.mkp)&&m.mkp.length===3&&m.mkp.every(v=>Number.isFinite(v)&&v>0)});
   let corrected=0,blended=0;
   latest.forEach(m=>{
