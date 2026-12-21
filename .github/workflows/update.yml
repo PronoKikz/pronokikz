@@ -11,6 +11,7 @@ on:
       - 'apifootball-odds.js'
       - 'predictor.js'
       - 'expert.js'
+      - 'probability-guard.js'
       - 'scorer.js'
       - 'ai_scorer.js'
       - 'history.js'
