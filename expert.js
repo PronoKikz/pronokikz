@@ -117,6 +117,9 @@ const EXPERTS=[
 {h:"atalanta",a:"napoli",d:"2026-12-20",p:[0.37,0.297,0.333],marketP:[0.38253825382538253,0.24992499249924996,0.36753675367536764],fin:"12",ex:"Cotes 1N2 SuperPronostici du 20/12/2026 (2.45 / 3.75 / 2.55). Marché sans marge pondéré à 70 % et modèle PronoKikz à 30 %. Probabilités indicatives.",bt:""},
 {h:"deportivo",a:"realmadrid",d:"2026-12-20",p:[0.089,0.185,0.726],marketP:[0.07865168539325842,0.1348314606741573,0.7865168539325843],fin:"2",ex:"Cotes 1N2 SuperPronostici du 20/12/2026 (12 / 7 / 1.2). Marché sans marge pondéré à 70 % et modèle PronoKikz à 30 %. Probabilités indicatives.",bt:""},
 {h:"santaclara",a:"vitoriasc",d:"2026-12-20",p:[0.407,0.345,0.249],marketP:[0.38617628408370325,0.2942295497780596,0.31959416613823716],fin:"1N",ex:"Cotes 1N2 SuperPronostici du 20/12/2026 (2.4 / 3.15 / 2.9). Marché sans marge pondéré à 70 % et modèle PronoKikz à 30 %. Probabilités indicatives.",bt:""}
+
+// Correction du 21/12/2026 : le modèle brut inversait le favori sur Chelsea–Aston Villa.
+{h:"chelsea",a:"astonvilla",d:"2026-12-21",p:[0.47,0.25,0.28],marketP:[0.47,0.25,0.28],fin:"1N",ex:"Contrôle des cotes 1N2 du 21/12/2026 : consensus sans marge autour de 47 % Chelsea, 25 % nul, 28 % Aston Villa. Le moteur brut (31 % / 24 % / 45 %) surévaluait Villa. Chelsea redevient le favori en victoire sèche, mais l'écart reste modéré ; 1N conseillé plutôt que 1 sec.",bt:""},
 ];
 // Combiné conseillé choisi à la main (facultatif). Si vide, l'appli choisit le plus sûr.
 // Exemple : const COMBO={legs:[{m:'PSG – Troyes',l:'PSG gagne',p:0.8}],note:'Mon avis'};
