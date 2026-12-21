@@ -1,6 +1,7 @@
 // Actualisation légère des cotes uniquement, sans recalculer tous les pronostics.
 // Le connecteur APIFootball limite get_odds à cinq jours ; voir apifootball-odds.js.
 const fs = require('fs');
+const { auditMatches } = require('./probability-guard');
 
 (async () => {
 const OD = process.env.APIFOOTBALL_API_KEY;
@@ -148,6 +149,9 @@ for (const m of due) {
   }
 }
 if(checked) {
+  const audit=auditMatches(payload.matches||[]);
+  payload.matches=audit.matches;
+  console.log('Audit global après actualisation des cotes : '+audit.summary.checked+' matchs, '+audit.summary.market+' marchés validés, '+audit.summary.warnings+' alertes.');
   payload.updatedOddsAt=new Date().toISOString();
   fs.writeFileSync(file,JSON.stringify(payload));
   const dataJs='data.js';
