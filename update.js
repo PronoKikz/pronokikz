@@ -733,7 +733,7 @@ function applyExperts(m){
  const allRaw=[...unique.values()].sort((a,b)=>(a.d+a.h).localeCompare(b.d+b.h));
  const audit=auditMatches(allRaw);
  const all=audit.matches;
- console.log('Contrôle global des probabilités : '+audit.summary.checked+' matchs vérifiés, '+audit.summary.market+' recoupés avec le marché, '+audit.summary.warnings+' alertes, '+audit.summary.invalid+' invalides.');
+ console.log('Contrôle global des probabilités : '+audit.summary.checked+' matchs vérifiés, '+audit.summary.market+' recoupés avec le marché, '+audit.summary.warnings+' alertes 1N2, '+audit.summary.invalid+' invalides | BTTS recalculés : '+audit.summary.bttsChecked+', écarts signalés : '+audit.summary.bttsWarnings+', sans xG : '+audit.summary.bttsMissingXg+'.');
  const verifiedH2=H2.filter(isTemporallyVerified),learn={};[...new Set(verifiedH2.map(e=>e.lg))].forEach(lg=>{learn[lg]=calib(verifiedH2,lg)});learn._g=TT;
  fs.writeFileSync('data.json',JSON.stringify({updatedAt:new Date().toISOString(),matches:all,hist:H2}));
  const fr=new Intl.DateTimeFormat('fr-FR',{...tz,weekday:'long',day:'numeric',month:'long',year:'numeric'}).format(new Date());
