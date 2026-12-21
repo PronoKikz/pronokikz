@@ -20,6 +20,7 @@ jobs:
       - run: node --check expert.js
       - run: node --check live.js
       - run: node --check predictor.js
+      - run: node --check probability-guard.js
       - run: node --check scorer.js
       - run: node --check ai_scorer.js
       - run: node --check history.js
@@ -29,6 +30,7 @@ jobs:
       - run: node tests/ai-scorer.test.js
       - run: node tests/scorer.test.js
       - run: node tests/predictor.test.js
+      - run: node tests/probability-guard.test.js
       - run: node tests/market-calibration.test.js
       - run: node --check backtest.js
       - run: node tests/backtest.test.js
