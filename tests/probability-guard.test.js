@@ -1,0 +1,18 @@
+'use strict';
+const assert = require('node:assert/strict');
+const { auditMatch, auditMatches } = require('../probability-guard');
+const now=Date.parse('2026-12-21T12:00:00Z');
+const fixture={id:'btts-test',d:'2026-12-22',h:'20:00',x:[1.2,.8],p1:.45,pN:.28,p2:.27,btts:.83};
+const checked=auditMatch(fixture,now);
+assert.equal(checked.bttsAuditStatus,'model-recalculated');
+assert.ok(checked.btts<.83,'Une ancienne valeur BTTS trop élevée doit être recalculée depuis les xG');
+assert.equal(checked.btts,checked.bttsModel);
+assert.ok(checked.bttsWarning,'Un écart important avec l’ancienne valeur doit être signalé');
+const locked={...fixture,lock:1};
+assert.equal(auditMatch(locked,now),locked,'Un pronostic verrouillé ne doit pas être modifié');
+const missing=auditMatch({...fixture,x:undefined},now);
+assert.equal(missing.bttsAuditStatus,'missing-xg','Ne pas inventer un BTTS sans xG');
+const summary=auditMatches([fixture,locked],now).summary;
+assert.equal(summary.bttsChecked,1);
+assert.equal(summary.bttsWarnings,1);
+console.log('OK — contrôle global BTTS et protection des pronostics verrouillés');
