@@ -9,6 +9,7 @@ on:
     paths:
       - 'odds-refresh.js'
       - 'apifootball-odds.js'
+      - 'probability-guard.js'
       - '.github/workflows/odds-refresh.yml'
   schedule:
     - cron: '*/5 * * * *'
