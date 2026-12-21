@@ -113,6 +113,7 @@ function blendMarketOdds(m,ev,marketWeight=.70){
 const { pickScorer } = require('./scorer');
 const { learnMarketWeight } = require('./market-calibration');
 const { buildHistoryEntry, isTemporallyVerified } = require('./history');
+const { auditMatches } = require('./probability-guard');
 // Avis d'experts : lus dans expert.js et appliqués AVANT le coup d'envoi seulement
 let EXPL=[],MANUAL_EXTRA=[];try{const cfg=require('vm').runInNewContext(fs.readFileSync('expert.js','utf8')+';({EXPERTS,EXTRA})')||{};EXPL=cfg.EXPERTS||[];MANUAL_EXTRA=cfg.EXTRA||[]}catch(e){console.log('expert.js illisible : '+e.message)}
 function applyExperts(m){
@@ -729,7 +730,10 @@ function applyExperts(m){
   const {bt,btp,btSource,btAt,...m}=original,key=identity(m),prior=unique.get(key);
   if(!prior||(!prior.r&&m.r)||(!prior.p1&&m.p1))unique.set(key,m);
  });
- const all=[...unique.values()].sort((a,b)=>(a.d+a.h).localeCompare(b.d+b.h));
+ const allRaw=[...unique.values()].sort((a,b)=>(a.d+a.h).localeCompare(b.d+b.h));
+ const audit=auditMatches(allRaw);
+ const all=audit.matches;
+ console.log('Contrôle global des probabilités : '+audit.summary.checked+' matchs vérifiés, '+audit.summary.market+' recoupés avec le marché, '+audit.summary.warnings+' alertes, '+audit.summary.invalid+' invalides.');
  const verifiedH2=H2.filter(isTemporallyVerified),learn={};[...new Set(verifiedH2.map(e=>e.lg))].forEach(lg=>{learn[lg]=calib(verifiedH2,lg)});learn._g=TT;
  fs.writeFileSync('data.json',JSON.stringify({updatedAt:new Date().toISOString(),matches:all,hist:H2}));
  const fr=new Intl.DateTimeFormat('fr-FR',{...tz,weekday:'long',day:'numeric',month:'long',year:'numeric'}).format(new Date());
