@@ -1,7 +1,8 @@
 'use strict';
 
-// Contrôle global 1N2 : appliqué à tous les matchs, indépendamment de « Mon conseil ».
+// Contrôle global 1N2 + BTTS : appliqué à tous les matchs non verrouillés.
 // Une cote n'est utilisée que si le marché est explicitement associé et horodaté avant le coup d'envoi.
+const { model: poissonModel } = require('./predictor');
 const r3 = n => Math.round(n * 1000) / 1000;
 const valid = p => Array.isArray(p) && p.length === 3 && p.every(n => Number.isFinite(n) && n >= 0 && n <= 1) && p.reduce((a,b)=>a+b,0) > 0;
 const normalize = p => { const s=p.reduce((a,b)=>a+b,0); return p.map(v=>r3(v/s)); };
@@ -40,19 +41,44 @@ function auditMatch(match, now=Date.now(), marketWeight=.70) {
   } else if(match.marketStatus==='unmatched'||match.marketStatus==='quotes-incomplete'||match.marketStatus==='unverified-time') {
     warning='Cotes non validées : estimation issue du modèle seul';
   }
+
+  // Recalcul systématique du BTTS à partir des xG stockés, au lieu de conserver
+  // une ancienne probabilité éventuellement issue d'une version antérieure du modèle.
+  let bttsFields={bttsAuditStatus:'missing-xg'};
+  const x=match.x;
+  if(Array.isArray(x)&&x.length===2&&x.every(v=>Number.isFinite(v)&&v>0&&v<=8)) {
+    const recalculated=poissonModel(x[0],x[1]).btts;
+    const previous=Number(match.btts);
+    bttsFields={
+      btts:r3(recalculated),
+      bttsModel:r3(recalculated),
+      bttsAuditStatus:'model-recalculated',
+      bttsAuditAt:new Date(now).toISOString(),
+      bttsPrevious: Number.isFinite(previous)?r3(previous):null,
+      bttsWarning: Number.isFinite(previous)&&Math.abs(previous-recalculated)>=.08
+        ?'Ancienne probabilité BTTS écartée : recalcul effectué depuis les buts attendus.' : null
+    };
+  }
   const sorted=rank(p);
-  return {...match,p1:p[0],pN:p[1],p2:p[2],b0:p,fin:finalPick(p),
+  return {...match,...bttsFields,p1:p[0],pN:p[1],p2:p[2],b0:p,fin:finalPick(p),
     marketP:market||match.marketP,probabilityStatus:status,probabilityWarning:warning,
     probabilityAuditAt:new Date(now).toISOString(),
     probabilityFavorite:sorted[0][0]};
 }
 function auditMatches(matches, now=Date.now()) {
-  let checked=0, market=0, warnings=0, invalid=0;
+  let checked=0, market=0, warnings=0, invalid=0, bttsChecked=0, bttsWarnings=0, bttsMissingXg=0;
   const result=(Array.isArray(matches)?matches:[]).map(m=>{
     const next=auditMatch(m,now);
-    if(next!==m && !m.lock && !m.r) { checked++; if(next.probabilityStatus==='market-checked')market++; if(next.probabilityWarning)warnings++; if(next.probabilityStatus==='invalid')invalid++; }
+    if(next!==m && !m.lock && !m.r) {
+      checked++;
+      if(next.probabilityStatus==='market-checked')market++;
+      if(next.probabilityWarning)warnings++;
+      if(next.probabilityStatus==='invalid')invalid++;
+      if(next.bttsAuditStatus==='model-recalculated'){bttsChecked++;if(next.bttsWarning)bttsWarnings++;}
+      if(next.bttsAuditStatus==='missing-xg')bttsMissingXg++;
+    }
     return next;
   });
-  return {matches:result,summary:{checked,market,warnings,invalid}};
+  return {matches:result,summary:{checked,market,warnings,invalid,bttsChecked,bttsWarnings,bttsMissingXg}};
 }
 module.exports={auditMatch,auditMatches,finalPick,normalize};
