@@ -26,7 +26,7 @@ function findOddsMatch(events,home,away) {
 
 // Second source: FootballOddsAPI. Never use its demo feed as market evidence.
 function parseOddsTimestamp(value) {
-  if (typeof value === 'number' || (typeof value === 'string' && /^\\d+(\\.\\d+)?$/.test(value.trim()))) {
+  if (typeof value === 'number' || (typeof value === 'string' && /^\d+(\.\d+)?$/.test(value.trim()))) {
     let n=Number(value);
     if (!Number.isFinite(n) || n<=0) return null;
     if (n>1e12) n/=1000; // millisecondes Unix
