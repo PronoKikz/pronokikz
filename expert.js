@@ -271,4 +271,7 @@ const EXTRA=[
 "ex": ""
 }
 
+
+// Correction du 23/12/2026 : Hull City–Liverpool, le marché place Liverpool favori à l'extérieur.
+{h:"hullcity",a:"liverpool",d:"2026-12-26",p:[0.20,0.24,0.56],fin:"2",ex:"Contrôle du 23/12/2026 : les cotes disponibles placent Liverpool favori à l'extérieur. Le modèle initial inversait à tort le favori (Hull 38,4 %, Liverpool 29,3 %). Probabilités recalées prudemment : Hull 20 %, nul 24 %, Liverpool 56 %. Victoire Liverpool retenue, sans garantie.",bt:""},
 ];
