@@ -100,6 +100,11 @@ async function oddsFor(code){
  // Le marché p est déjà normalisé sans marge bookmaker dans oddsFor().
  // Pondération équilibrée : 55 % consensus bookmaker, 45 % modèle statistique, pour limiter la dépendance à une cote ponctuelle ou périmée.
 function blendMarketOdds(m,ev,marketWeight=.70){
+ if(m&&m.expertFixed){
+  if(!ev||!Array.isArray(ev.p)||ev.p.length!==3)return {...m,mkOdds:ev&&ev.quotes||m.mkOdds||null,mkOddsAt:ev&&ev.oddsAt||m.mkOddsAt};
+  const sum=ev.p.reduce((a,b)=>a+b,0),market=sum>0?ev.p.map(x=>r3(x/sum)):null;
+  return {...m,mk:market?1:m.mk,mkp:market||m.mkp,mkOdds:ev.quotes||m.mkOdds||null,mkOddsAt:ev.oddsAt||m.mkOddsAt,marketStatus:market?'matched':'unmatched',marketP:market||m.marketP};
+ }
  if(!ev||!Array.isArray(ev.p)||ev.p.length!==3)return {...m,mkOdds:ev&&ev.quotes||m.mkOdds||null,mkOddsAt:ev&&ev.oddsAt||m.mkOddsAt};
  const base=m.expertP&&{p1:m.expertP[0],pN:m.expertP[1],p2:m.expertP[2]}||m.raw||{p1:m.p1,pN:m.pN,p2:m.p2};
  const model=[base.p1,base.pN,base.p2],modelSum=model.reduce((x,y)=>x+(Number.isFinite(y)?y:0),0),market=ev.p,marketSum=market.reduce((x,y)=>x+y,0);
@@ -127,7 +132,7 @@ function applyExperts(m){
  let probs=market?model.map((v,i)=>.30*v+.70*market[i]):model;const total=probs.reduce((a,b)=>a+b,0);if(total>0)probs=probs.map(v=>v/total);
  const p=probs.map(r3),rank=[['1',p[0]],['N',p[1]],['2',p[2]]].sort((a,b)=>b[1]-a[1]),doubles=[['1N',p[0]+p[1]],['N2',p[1]+p[2]],['12',p[0]+p[2]]].sort((a,b)=>b[1]-a[1]);
  const fin=(rank[0][0]==='1'||rank[0][0]==='2')&&rank[0][1]>=.56&&rank[0][1]-rank[1][1]>=.12?rank[0][0]:rank[0][0]==='N'&&rank[0][1]>=.55?'N':doubles[0][0];
- return {...m,expertP:model.map(r3),b0:p,p1:p[0],pN:p[1],p2:p[2],fin,expertManual:!!(e&&e.fin),expertAdjusted,expertMarketBlend:!!market,marketP:market||m.marketP,ex:(e&&e.ex)||m.ex||'',bt:e&&e.bt?e.bt:m.bt,sv:1};
+ return {...m,expertP:model.map(r3),b0:p,p1:p[0],pN:p[1],p2:p[2],fin,expertManual:!!(e&&e.fin),expertAdjusted,expertFixed:!!(e&&e.fixed),expertMarketBlend:!!market,marketP:market||m.marketP,ex:(e&&e.ex)||m.ex||'',bt:e&&e.bt?e.bt:m.bt,sv:1};
 }
 (async()=>{
  const today=day(new Date()),from=day(off(-3)),last=day(off(6)),now=new Date(),hourKey=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Paris',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit'}).format(now),parisWallNow=Date.parse(new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Paris',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit'}).format(now).replace(' ','T')+'Z'),S=now.getMonth()>=7?now.getFullYear():now.getFullYear()-1;
