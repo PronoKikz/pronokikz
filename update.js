@@ -123,6 +123,7 @@ function applyExperts(m){
  else if(e&&Number.isFinite(e.aj)&&e.aj!==0){const k=Math.max(-.2,Math.min(.2,e.aj*.1));model[0]=Math.max(.02,model[0]+k);model[2]=Math.max(.02,model[2]-k);const z=model.reduce((a,b)=>a+b,0);if(z>0)model=model.map(v=>v/z);expertAdjusted=true;}
  let market=null;const stamp=m.mkOddsAt?Date.parse(m.mkOddsAt):NaN,age=Date.now()-stamp,candidate=Number.isFinite(stamp)&&age>=-300000&&age<=24*60*60*1000?(Array.isArray(m.mkp)?m.mkp:(Array.isArray(e&&e.marketP)?e.marketP:null)):null;
  if(candidate&&candidate.length===3&&candidate.every(v=>Number.isFinite(v)&&v>=0)){const z=candidate.reduce((a,b)=>a+b,0);if(z>0)market=candidate.map(v=>v/z);}
+ if(e&&e.fixed)market=null;
  let probs=market?model.map((v,i)=>.30*v+.70*market[i]):model;const total=probs.reduce((a,b)=>a+b,0);if(total>0)probs=probs.map(v=>v/total);
  const p=probs.map(r3),rank=[['1',p[0]],['N',p[1]],['2',p[2]]].sort((a,b)=>b[1]-a[1]),doubles=[['1N',p[0]+p[1]],['N2',p[1]+p[2]],['12',p[0]+p[2]]].sort((a,b)=>b[1]-a[1]);
  const fin=(rank[0][0]==='1'||rank[0][0]==='2')&&rank[0][1]>=.56&&rank[0][1]-rank[1][1]>=.12?rank[0][0]:rank[0][0]==='N'&&rank[0][1]>=.55?'N':doubles[0][0];
