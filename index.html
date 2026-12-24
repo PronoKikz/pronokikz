@@ -59,7 +59,7 @@ h2{font-size:13px;color:var(--gold);text-transform:uppercase;letter-spacing:.06e
 <p class="mu">Estimations indicatives, sans garantie de gain. Jouer comporte des risques : endettement, isolement… Réservé aux +18 ans. Aide : 09 74 75 13 13.</p>
 </main>
 <script>
-if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js?v=7',{updateViaCache:'none'});
+if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js?v=8',{updateViaCache:'none'});
 const $=id=>document.getElementById(id),A=$('app');
 const h=(t,c,x,...k)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;k.forEach(n=>n&&e.appendChild(n));return e};
 const TEAM_FR={
@@ -480,11 +480,12 @@ $('auditBtn').onclick=async()=>{
   const latest=JSON.parse(match[1]);if(!Array.isArray(latest))throw new Error('Liste des matchs invalide.');
   const upcoming=latest.filter(m=>m.d>=TD&&!m.r&&!m.lock);
   M.splice(0,M.length,...latest);
-  M.forEach(m=>{const e=EX.find(x=>(!x.d||x.d===m.d)&&((x.id&&String(x.id)===String(m.id))||((nz(m.home).includes(x.h)||x.h.includes(nz(m.home)))&&(nz(m.away).includes(x.a)||x.a.includes(nz(m.away))))));if(e&&Array.isArray(e.p)&&e.p.length===3&&e.p.every(v=>Number.isFinite(v)&&v>=0)){[m.p1,m.pN,m.p2]=e.p;m.expertManual=true;m.expertAdjusted=true;m.expertP=e.p.map(v=>v/e.p.reduce((a,b)=>a+b,0));m.fin=e.fin||m.fin;m.ex=e.ex||m.ex;}});
+  M.forEach(m=>{const e=EX.find(x=>(!x.d||x.d===m.d)&&((x.id&&String(x.id)===String(m.id))||((nz(m.home).includes(x.h)||x.h.includes(nz(m.home)))&&(nz(m.away).includes(x.a)||x.a.includes(nz(m.away))))));if(e&&Array.isArray(e.p)&&e.p.length===3&&e.p.every(v=>Number.isFinite(v)&&v>=0)){[m.p1,m.pN,m.p2]=e.p;m.expertManual=true;m.expertAdjusted=true;m.expertFixed=!!e.fixed;m.expertP=e.p.map(v=>v/e.p.reduce((a,b)=>a+b,0));m.fin=e.fin||m.fin;m.ex=e.ex||m.ex;}});
   const fresh=upcoming.filter(m=>{const t=Date.parse(m.mkOddsAt||'');const age=Date.now()-t;return Number.isFinite(t)&&age>=-300000&&age<=24*60*60*1000&&Array.isArray(m.mkp)&&m.mkp.length===3&&m.mkp.every(v=>Number.isFinite(v)&&v>0)});
-  let corrected=0,blended=0;
+  let corrected=0,blended=0,protected=0;
   latest.forEach(m=>{
    if(m.d<TD||m.r||m.lock)return;
+   if(m.expertFixed){protected++;return;}
    const t=Date.parse(m.mkOddsAt||''),age=Date.now()-t;
    if(!Number.isFinite(t)||age< -300000||age>6*60*60*1000||!Array.isArray(m.mkp)||m.mkp.length!==3||!m.mkp.every(v=>Number.isFinite(v)&&v>0))return;
    const marketSum=m.mkp.reduce((a,b)=>a+b,0);
@@ -504,7 +505,7 @@ $('auditBtn').onclick=async()=>{
   const missing=upcoming.filter(m=>!fresh.some(x=>String(x.id)===String(m.id)));
   stats();render();
   const missingNames=missing.slice(0,4).map(m=>nm(m)).join(' ; ');
-  $('auditStatus').textContent='Contrôle terminé : '+upcoming.length+' match(s) à venir (toutes dates) ; '+fresh.length+' avec cotes 1N2 récentes ; '+blended+' probabilités recalculées (70 % marché / 30 % moteur) ; '+corrected+' pronostics ajustés ; '+missing.length+' sans cotes récentes.'+(missing.length?' À surveiller : '+missingNames+(missing.length>4?'…':'')+'.':'');
+  $('auditStatus').textContent='Contrôle terminé : '+upcoming.length+' match(s) à venir (toutes dates) ; '+fresh.length+' avec cotes 1N2 récentes ; '+blended+' probabilités recalculées (70 % marché / 30 % moteur) ; '+corrected+' pronostics ajustés ; '+protected+' corrections manuelles protégées ; '+missing.length+' sans cotes récentes.'+(missing.length?' À surveiller : '+missingNames+(missing.length>4?'…':'')+'.':'');
 
  }catch(error){$('auditStatus').textContent='Contrôle impossible : '+(error&&error.message?error.message:'erreur réseau')+'. Les données affichées sont conservées.';}
  finally{auditRunning=false;$('auditBtn').disabled=false;$('auditBtn').textContent='🔎 Vérifier et corriger les pronostics';}
