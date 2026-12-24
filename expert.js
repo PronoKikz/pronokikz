@@ -3,6 +3,14 @@
 // fin : 1, N, 2 (résultat) ou 1N, N2, 12 (double chance) ; ex : avis des experts ; bt : buteur conseillé
 // aj : ajustement manuel (absences, enjeux, tactique, confrontations) de -1 à +1 ; positif = avantage à l'équipe à domicile
 const EXPERTS=[
+{h:'astonvilla',a:'leedsunited',d:'2026-12-26',p:[0.432,0.26,0.308],fixed:true,ex:'Estimation de marché normalisée du 24 décembre, à actualiser avant match.'},
+{h:'everton',a:'sunderland',d:'2026-12-26',p:[0.398,0.322,0.28],fixed:true,ex:'Estimation de marché normalisée du 24 décembre, à actualiser avant match.'},
+{h:'fulham',a:'brightonhove',d:'2026-12-26',p:[0.259,0.245,0.496],fixed:true,ex:'Estimation de marché normalisée du 24 décembre, à actualiser avant match.'},
+{h:'ipswichtown',a:'brentford',d:'2026-12-26',p:[0.222,0.222,0.556],fixed:true,ex:'Estimation de marché normalisée du 24 décembre, à actualiser avant match.'},
+{h:'tottenham',a:'bournemouth',d:'2026-12-26',p:[0.441,0.252,0.307],fixed:true,ex:'Estimation de marché normalisée du 24 décembre, à actualiser avant match.'},
+{h:'hullcity',a:'liverpool',d:'2026-12-26',p:[0.185,0.204,0.611],fixed:true,ex:'Estimation de marché normalisée du 24 décembre, à actualiser avant match.'},
+{h:'newcastle',a:'mancity',d:'2026-12-26',p:[0.264,0.223,0.513],fixed:true,ex:'Estimation de marché normalisée du 24 décembre, à actualiser avant match.'},
+
 {h:'manchesterunited',a:'brentford',p:[0.36,0.25,0.39],fin:'N2',ex:'Réévaluation du 28/11/2026 : forme récente défavorable à United, plusieurs absences des deux côtés et Bruno Fernandes incertain. Le modèle externe donne environ 29/25/46, le marché environ 42/25/32 ; estimation prudente rapprochée des deux sources. N2 préférable au 1 sec.',bt:''},
 {h:'cyprus',a:'montenegro',fin:'',ex:'',bt:'Marcus Edwards (2 buts en Ligue des nations)'},
 {h:'latvia',a:'armenia',fin:'',ex:'',bt:'Artur Gharibyan (2 buts en Ligue des nations)'},
