@@ -122,6 +122,7 @@ const { auditMatches } = require('./probability-guard');
 // Avis d'experts : lus dans expert.js et appliqués AVANT le coup d'envoi seulement
 let EXPL=[],MANUAL_EXTRA=[];try{const cfg=require('vm').runInNewContext(fs.readFileSync('expert.js','utf8')+';({EXPERTS,EXTRA})')||{};EXPL=cfg.EXPERTS||[];MANUAL_EXTRA=cfg.EXTRA||[]}catch(e){console.log('expert.js illisible : '+e.message)}
 function applyExperts(m){
+ // Les corrections fixes sont prioritaires sur les cotes : elles ne sont jamais remélangées.
  const e=EXPL.find(x=>x&&typeof x==='object'&&(!x.d||x.d===m.d)&&same(m.home,x.h)&&same(m.away,x.a));
  let model=m.raw&&[m.raw.p1,m.raw.pN,m.raw.p2].every(Number.isFinite)?[m.raw.p1,m.raw.pN,m.raw.p2]:(Array.isArray(m.b0)?m.b0.slice(0,3):[m.p1,m.pN,m.p2]),expertAdjusted=false;
  if(e&&Array.isArray(e.p)&&e.p.length===3&&e.p.every(v=>Number.isFinite(v)&&v>=0)){const z=e.p.reduce((a,b)=>a+b,0);if(z>0){model=e.p.map(v=>v/z);expertAdjusted=true;}}
