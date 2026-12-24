@@ -75,7 +75,7 @@ async function fetchFootballOddsApi() {
 }
 
 const due = matches.filter(m => {
-  if (m.lock || m.r || !m.d || !m.h) return false;
+  if (m.lock || m.r || m.expertFixed || !m.d || !m.h) return false;
   const kickoff = Date.parse(m.d+'T'+m.h+':00Z');
   const mins = (kickoff-wallNow)/60000;
   if (mins < 0 || mins > 24*60) return false;
