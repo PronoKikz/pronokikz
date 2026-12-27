@@ -3,6 +3,8 @@
 // fin : 1, N, 2 (résultat) ou 1N, N2, 12 (double chance) ; ex : avis des experts ; bt : buteur conseillé
 // aj : ajustement manuel (absences, enjeux, tactique, confrontations) de -1 à +1 ; positif = avantage à l'équipe à domicile
 const EXPERTS=[
+{h:"manunited",a:"nottingham",d:"2026-12-27",p:[0.44,0.26,0.30],fin:"1N",fixed:true,ex:"Réévaluation manuelle du 27/12 : United 44 %, nul 26 %, Forest 30 %. United ou nul (70 %) retenu ; estimation indicative, pas de garantie.",bt:""},
+
 {h:'astonvilla',a:'leedsunited',d:'2026-12-26',p:[0.432,0.26,0.308],fixed:true,ex:'Estimation de marché normalisée du 24 décembre, à actualiser avant match.'},
 {h:'everton',a:'sunderland',d:'2026-12-26',p:[0.398,0.322,0.28],fixed:true,ex:'Estimation de marché normalisée du 24 décembre, à actualiser avant match.'},
 {h:'fulham',a:'brightonhove',d:'2026-12-26',p:[0.259,0.245,0.496],fixed:true,ex:'Estimation de marché normalisée du 24 décembre, à actualiser avant match.'},
