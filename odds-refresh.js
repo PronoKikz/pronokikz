@@ -5,7 +5,10 @@ const { auditMatches } = require('./probability-guard');
 
 (async () => {
 const OD = process.env.APIFOOTBALL_API_KEY;
-if (!OD) { console.log('APIFOOTBALL_API_KEY absente : actualisation ignorée.'); process.exit(0); }
+if (!OD) {
+  console.error('ERREUR : APIFOOTBALL_API_KEY absente. Actualisation des cotes bloquée ; aucune donnée de marché ne sera présentée comme vérifiée.');
+  process.exit(1);
+}
 const file = 'data.json';
 if (!fs.existsSync(file)) throw new Error('data.json introuvable');
 const payload = JSON.parse(fs.readFileSync(file, 'utf8'));
