@@ -30,7 +30,7 @@ function auditMatch(match, now=Date.now(), marketWeight=.70) {
   const marketFresh=Number.isFinite(stamp)&&stamp<=now+5*60*1000&&now-stamp<=24*60*60*1000&&
     Number.isFinite(kickoff)&&stamp<kickoff&&
     ['matched','probabilities-only'].includes(match.marketStatus)&&valid(match.mkp);
-  let p=model, status='model-checked', warning=null, market=null;
+  let p=model, status=match.expertMarketReviewed?'manual-market-reviewed':'model-checked', warning=null, market=null;
   if(marketFresh) {
     market=normalize(match.mkp);
     const mr=rank(model)[0][0], kr=rank(market)[0][0];
@@ -38,7 +38,7 @@ function auditMatch(match, now=Date.now(), marketWeight=.70) {
     if(mr!==kr && gap>=.12) warning='Désaccord important entre modèle statistique et marché : favori à vérifier';
     p=normalize(model.map((v,i)=>(1-marketWeight)*v+marketWeight*market[i]));
     status='market-checked';
-  } else if(match.marketStatus==='unmatched'||match.marketStatus==='quotes-incomplete'||match.marketStatus==='unverified-time') {
+  } else if(!match.expertMarketReviewed&&(match.marketStatus==='unmatched'||match.marketStatus==='quotes-incomplete'||match.marketStatus==='unverified-time')) {
     warning='Cotes non validées : estimation issue du modèle seul';
   }
 
