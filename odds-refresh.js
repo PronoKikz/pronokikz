@@ -98,6 +98,11 @@ const primary=primaryEvents.status==='fulfilled'?primaryEvents.value:[];
 const secondary=secondaryEvents.status==='fulfilled'?secondaryEvents.value:[];
 console.log('Sources cotes : APIFootball '+primary.length+' fixtures ; FootballOddsAPI '+secondary.length+' fixtures'+(secondaryEvents.status==='rejected'?' (erreur: '+secondaryEvents.reason.message+')':(!process.env.FOOTBALLODDS_API_KEY?' (source ignorée : clé absente)':''))+'.');
 const events=[...primary,...secondary];
+// Ne pas transformer une absence totale de flux en contrôle réussi avec des matchs unmatched.
+// On échoue avant toute écriture : les timestamps de contrôle ne doivent pas masquer la panne.
+if (due.length && events.length === 0) {
+  throw new Error('Aucun flux de cotes disponible : APIFootball et FootballOddsAPI ont renvoyé 0 fixture pour '+due.length+' match(s) à vérifier. Aucune donnée ni horodatage de marché modifié.');
+}
 let checked=0,matched=0,incomplete=0,unmatched=0;
 for (const m of due) {
   const ev=findOddsMatch(events,m.home,m.away);
