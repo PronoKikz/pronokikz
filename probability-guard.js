@@ -46,7 +46,10 @@ function auditMatch(match, now=Date.now(), marketWeight=.70) {
   // une ancienne probabilité éventuellement issue d'une version antérieure du modèle.
   let bttsFields={bttsAuditStatus:'missing-xg'};
   const x=match.x;
-  if(Array.isArray(x)&&x.length===2&&x.every(v=>Number.isFinite(v)&&v>0&&v<=8)) {
+  if(match.expertBtts===true&&Number.isFinite(match.btts)&&match.btts>=0&&match.btts<=1) {
+    bttsFields={btts:r3(match.btts),bttsModel:r3(match.btts),bttsAuditStatus:'expert-market-reviewed',
+      bttsAuditAt:new Date(now).toISOString(),bttsPrevious:null,bttsWarning:null};
+  } else if(Array.isArray(x)&&x.length===2&&x.every(v=>Number.isFinite(v)&&v>0&&v<=8)) {
     const recalculated=poissonModel(x[0],x[1]).btts;
     const previous=Number(match.btts);
     bttsFields={
