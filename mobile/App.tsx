@@ -364,68 +364,66 @@ const buildDailyLongshotPicks = (matches: Match[], offsets: Record<number,number
 };
 
 
+
 const buildFiveAdviceCombos = (matches: Match[], offsets: Record<number,number>) => {
- const candidates: ComboPick[] = [];
- matches.forEach(m => {
+ const candidates: ComboPick[]=[];
+ const addCandidate=(m:Match,market:string,probability:number,quote?:{price:number;bookmaker:string},marketProbability?:number)=>{
+  if(!Number.isFinite(probability)||probability<0.54||probability>0.96)return;
+  const fresh=hasFreshMarketOdds(m,6);
+  const usableQuote=fresh&&quote&&Number.isFinite(quote.price)&&quote.price>1.01&&quote.price<=15?quote:undefined;
+  const odds=usableQuote?usableQuote.price:Math.min(15,1/Math.max(probability,0.05));
+  if(!Number.isFinite(odds)||odds<=1.01)return;
+  const edge=Number.isFinite(marketProbability)?probability-marketProbability!:undefined;
+  candidates.push({id:String(m.id),match:(m.home||'?')+' – '+(m.away||'?'),league:displayLeagueName(m.lg),kickoff:dateLabel(m.d,m.h),analysis:m.ia,reason:m.ex||'Sélection issue des probabilités du modèle.',market,probability,odds,bookmaker:usableQuote?.bookmaker||'Cote indicative du modèle',oddsAt:usableQuote?m.mkOddsAt:undefined,estimated:!usableQuote,edge});
+ };
+ matches.forEach(m=>{
   if(!hasReliableModelData(m))return;
-  // Les conseils ne sont générés que sur un échantillon suffisant et avec une cote bookmaker récente.
-  const fresh=hasFreshMarketOdds(m,6),selectionRaw=normalizeSelection(m.fin),selection=selectionRaw==='2N'?'N2':selectionRaw;
-  const [p1,pN,p2]=effective1x2(m),quotes=[m.mkOdds?.h2h?.home,m.mkOdds?.h2h?.draw,m.mkOdds?.h2h?.away];
-  const base={id:String(m.id),match:(m.home||'?')+' – '+(m.away||'?'),league:displayLeagueName(m.lg),kickoff:dateLabel(m.d,m.h),analysis:m.ia,reason:m.ex||'Sélection reprise du pronostic affiché dans l’onglet Match.'};
-  const add=(market:string,probability:number,quote?:{price:number;bookmaker:string},marketProbability?:number)=>{
-   if(!fresh||!quote||!Number.isFinite(quote.price)||quote.price<=1.01||quote.price>8)return;
-   if(!Number.isFinite(probability)||probability<0.55||probability>0.94||!Number.isFinite(marketProbability))return;
-   const edge=probability-marketProbability!;
-   const expectedValue=probability*quote.price-1;
-   // Ne retenir que les sélections où le modèle bat nettement le marché sans EV négative.
-   if(edge<0.03||expectedValue<0.02)return;
-   candidates.push({...base,market,probability,odds:quote.price,bookmaker:quote.bookmaker||'Marché bookmaker',oddsAt:m.mkOddsAt,estimated:false,edge});
-  };
+  const [p1,pN,p2]=effective1x2(m);
+  const quotes=[m.mkOdds?.h2h?.home,m.mkOdds?.h2h?.draw,m.mkOdds?.h2h?.away];
   const implied=quotes.every(q=>q&&Number.isFinite(q.price)&&q.price>1)?quotes.map(q=>1/q!.price):null;
   const total=implied?.reduce((a,b)=>a+b,0)||0;
-  if(total>0&&implied){
-   if(selection==='1')add('Victoire domicile (1)',p1,quotes[0],implied[0]/total);
-   else if(selection==='N')add('Match nul (N)',pN,quotes[1],implied[1]/total);
-   else if(selection==='2')add('Victoire extérieure (2)',p2,quotes[2],implied[2]/total);
-   else if(selection==='1N'||selection==='N2'||selection==='12'){
-    const idx=selection==='1N'?[0,1]:selection==='N2'?[1,2]:[0,2];
-    const probability=selection==='1N'?p1+pN:selection==='N2'?pN+p2:p1+p2;
-    const marketProbability=(implied[idx[0]]+implied[idx[1]])/total;
-    const marketQuote={price:1/marketProbability,bookmaker:'Cote estimée depuis le marché 1N2'};
-    add(selection==='1N'?'Double chance 1N':selection==='N2'?'Double chance 2N':'Double chance 12',probability,marketQuote,marketProbability);
-   }
+  const selectionRaw=normalizeSelection(m.fin),selection=selectionRaw==='2N'?'N2':selectionRaw;
+  if(selection==='1')addCandidate(m,'Victoire domicile (1)',p1,quotes[0],total&&implied?implied[0]/total:undefined);
+  else if(selection==='N')addCandidate(m,'Match nul (N)',pN,quotes[1],total&&implied?implied[1]/total:undefined);
+  else if(selection==='2')addCandidate(m,'Victoire extérieure (2)',p2,quotes[2],total&&implied?implied[2]/total:undefined);
+  else {
+   const doubles=[{key:'1N',p:p1+pN},{key:'N2',p:pN+p2},{key:'12',p:p1+p2}].sort((a,b)=>b.p-a.p);
+   const chosen=doubles[0],indexes=chosen.key==='1N'?[0,1]:chosen.key==='N2'?[1,2]:[0,2];
+   const marketP=total&&implied?(implied[indexes[0]]+implied[indexes[1]])/total:undefined;
+   const quote=marketP?{price:1/marketP,bookmaker:'Cote estimée depuis le marché 1N2'}:undefined;
+   addCandidate(m,'Double chance '+chosen.key,chosen.p,quote,marketP);
   }
-  // BTTS : conserver uniquement un vrai avantage par rapport au marché récent.
   if(m.btts!=null&&Number.isFinite(m.btts)){
-   const yes=m.mkOdds?.btts?.yes,no=m.mkOdds?.btts?.no;
-   if(yes&&no&&yes.price>1&&no.price>1){
-    const iy=1/yes.price,inn=1/no.price,sum=iy+inn;
-    if(sum>0){add('Les 2 équipes marquent : OUI',m.btts,yes,iy/sum);add('Les 2 équipes marquent : NON',1-m.btts,no,inn/sum);}
-   }
+   if(m.btts>=0.68)addCandidate(m,'Les 2 équipes marquent : OUI',m.btts,m.mkOdds?.btts?.yes);
+   else if(m.btts<=0.32)addCandidate(m,'Les 2 équipes marquent : NON',1-m.btts,m.mkOdds?.btts?.no);
   }
  });
- if(!candidates.length)return [];
- const pool=candidates.sort((a,b)=>b.probability-a.probability).slice(0,12);
- const bands=[{title:'SAFE',min:2,max:2.8},{title:'OBJECTIF',min:2.8,max:3.8},{title:'INTERMÉDIAIRE',min:3.8,max:4.8},{title:'GROSSE COTE',min:4.8,max:6},{title:'FUN',min:6,max:9},{title:'ALTERNATIVE',min:2.2,max:2.8}],used:Combo[]=[];
- const recommendations=bands.map((band,index)=>{
-  const found:Combo[]=[];
-  const walk=(start:number,picks:ComboPick[],odds:number,probability:number)=>{
-   if(picks.length>=2&&odds>=band.min&&odds<band.max)found.push({picks:[...picks],odds,probability});
-   if(picks.length>=5||odds>=band.max)return;
-   for(let i=start;i<pool.length;i++){const pick=pool[i];if(picks.some(x=>x.id===pick.id))continue;const nextOdds=odds*pick.odds;if(nextOdds>=band.max)continue;walk(i+1,[...picks,pick],nextOdds,probability*pick.probability);}
-  };
-  walk(0,[],1,1);if(!found.length)return null;
-  found.sort((a,b)=>{const overlap=(combo:Combo)=>used.reduce((sum,old)=>sum+combo.picks.filter(p=>old.picks.some(q=>q.id===p.id)).length,0);return (b.probability-Math.abs(b.odds-(band.min+band.max)/2)*0.0002-overlap(b)*0.0005)-(a.probability-Math.abs(a.odds-(band.min+band.max)/2)*0.0002-overlap(a)*0.0005);});
-  const offset=Math.max(0,offsets[index]||0),shortlist=found.slice(0,Math.min(10,found.length)),chosen=shortlist[offset%shortlist.length];used.push(chosen);
-  return {id:'advice-'+index+'-'+chosen.picks.map(p=>p.id+':'+p.market).join('|'),title:band.title,combo:chosen};
- }).filter((item):item is {id:string;title:string;combo:Combo}=>!!item);
- if(recommendations.length)return recommendations;
- // Si aucun combiné ne rentre dans les fourchettes de cotes, conserver le meilleur pari simple réellement validé.
- const chosen=pool[0];
- return [{id:'advice-single-'+chosen.id+'-'+chosen.market,title:'SÉLECTION SIMPLE',combo:{picks:[chosen],odds:chosen.odds,probability:chosen.probability}}];
+ const byMatch=new Map<string,ComboPick[]>();
+ candidates.forEach(p=>{const list=byMatch.get(p.id)||[];list.push(p);byMatch.set(p.id,list);});
+ const pool=[...byMatch.values()].map(list=>list.sort((a,b)=>b.probability-a.probability)[0]).sort((a,b)=>b.probability-a.probability);
+ if(pool.length<2)return [];
+ const all:Combo[]=[];
+ const walk=(start:number,picks:ComboPick[],odds:number,probability:number)=>{
+  if(picks.length>=2)all.push({picks:[...picks],odds,probability});
+  if(picks.length>=4)return;
+  for(let i=start;i<pool.length;i++){const p=pool[i],nextOdds=odds*p.odds;if(nextOdds>30)continue;walk(i+1,[...picks,p],nextOdds,probability*p.probability);}
+ };
+ walk(0,[],1,1);
+ all.sort((a,b)=>b.probability-a.probability);
+ const tiers=['PRONO 1 · LE PLUS SÛR','PRONO 2 · ÉQUILIBRÉ','PRONO 3 · BONNE COTE','PRONO 4 · ALTERNATIVE','PRONO 5 · AUDACIEUX'];
+ const used=new Set<string>(),result:{id:string;title:string;combo:Combo}[]=[];
+ for(let i=0;i<tiers.length&&result.length<5;i++){
+  const offset=Math.max(0,Math.trunc(offsets[i]||0)),shift=offset%Math.max(1,all.length);
+  const ordered=[...all.slice(shift),...all.slice(0,shift)];
+  const chosen=ordered.find(c=>!used.has(c.picks.map(p=>p.id+':'+p.market).join('|')));
+  if(!chosen)continue;
+  const sig=chosen.picks.map(p=>p.id+':'+p.market).join('|');used.add(sig);
+  result.push({id:'advice-'+i+'-'+sig,title:tiers[i],combo:chosen});
+ }
+ return result;
 };
- 
- const buildDailyParlay = (matches: Match[], seed: number, count: number): Combo | null => {
+
+const buildDailyParlay = (matches: Match[], seed: number, count: number): Combo | null => {
  const candidates: ComboPick[]=[];
  matches.forEach(m=>{
   if(!hasReliableModelData(m)||!hasFreshMarketOdds(m,6))return;
