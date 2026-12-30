@@ -5,6 +5,7 @@ const source=fs.readFileSync(require('node:path').join(__dirname,'..','odds-refr
 assert.ok(source.includes('/^\\d+(\\.\\d+)?$/'),'les timestamps numériques Unix doivent être reconnus');
 assert.match(source,/if\s*\(!OD\)\s*\{[\s\S]*?process\.exit\(1\)/,'une clé APIFootball absente doit faire échouer le workflow au lieu de signaler une fausse réussite');
 assert.doesNotMatch(source,/APIFOOTBALL_API_KEY absente[^;]*;[^\n]*process\.exit\(0\)/,'une actualisation ignorée ne doit jamais terminer avec succès');
+assert.match(source,/if\s*\(due\.length\s*&&\s*events\.length\s*===\s*0\)\s*\{[\s\S]*?throw new Error\(/,'si tous les flux renvoient zéro fixture, le workflow doit échouer plutôt que valider un contrôle vide');
 assert.match(source,/const key=process\.env\.FOOTBALLODDS_API_KEY;\s*if\(!key\).*?return \[\];/s,'FootballOddsAPI doit être désactivée sans clé réelle');
 assert.doesNotMatch(source,/FOOTBALLODDS_API_KEY\s*\|\|\s*['"]demo['"]/,'la clé demo ne doit jamais servir de source de marché');
 assert.match(source,/marketStatus=ev\.quotes\?'matched':'probabilities-only'/,'un consensus sans cotes réelles ne doit pas être présenté comme des cotes bookmaker');
