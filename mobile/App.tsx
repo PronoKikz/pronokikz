@@ -400,25 +400,31 @@ const buildFiveAdviceCombos = (matches: Match[], offsets: Record<number,number>)
  });
  const byMatch=new Map<string,ComboPick[]>();
  candidates.forEach(p=>{const list=byMatch.get(p.id)||[];list.push(p);byMatch.set(p.id,list);});
- const pool=[...byMatch.values()].map(list=>list.sort((a,b)=>b.probability-a.probability)[0]).sort((a,b)=>b.probability-a.probability);
+ const pool=[...byMatch.values()].map(list=>list.sort((a,b)=>b.probability-a.probability)[0]);
  if(pool.length<2)return [];
  const all:Combo[]=[];
  const walk=(start:number,picks:ComboPick[],odds:number,probability:number)=>{
-  if(picks.length>=2)all.push({picks:[...picks],odds,probability});
+  if(picks.length>=2&&odds>=2&&odds<=30)all.push({picks:[...picks],odds,probability});
   if(picks.length>=4)return;
   for(let i=start;i<pool.length;i++){const p=pool[i],nextOdds=odds*p.odds;if(nextOdds>30)continue;walk(i+1,[...picks,p],nextOdds,probability*p.probability);}
  };
  walk(0,[],1,1);
- all.sort((a,b)=>b.probability-a.probability);
- const tiers=['PRONO 1 · LE PLUS SÛR','PRONO 2 · ÉQUILIBRÉ','PRONO 3 · BONNE COTE','PRONO 4 · ALTERNATIVE','PRONO 5 · AUDACIEUX'];
+ const tiers=[
+  {title:'PRONO 1 · LE PLUS SÛR',min:2,max:3.5},
+  {title:'PRONO 2 · ÉQUILIBRÉ',min:3.5,max:5.5},
+  {title:'PRONO 3 · BONNE COTE',min:5.5,max:8.5},
+  {title:'PRONO 4 · ALTERNATIVE',min:8.5,max:13},
+  {title:'PRONO 5 · AUDACIEUX',min:13,max:30}
+ ];
  const used=new Set<string>(),result:{id:string;title:string;combo:Combo}[]=[];
- for(let i=0;i<tiers.length&&result.length<5;i++){
-  const offset=Math.max(0,Math.trunc(offsets[i]||0)),shift=offset%Math.max(1,all.length);
-  const ordered=[...all.slice(shift),...all.slice(0,shift)];
-  const chosen=ordered.find(c=>!used.has(c.picks.map(p=>p.id+':'+p.market).join('|')));
-  if(!chosen)continue;
+ for(let i=0;i<tiers.length;i++){
+  const tier=tiers[i],offset=Math.max(0,Math.trunc(offsets[i]||0));
+  const eligible=all.filter(c=>c.odds>=tier.min&&c.odds<tier.max&&!used.has(c.picks.map(p=>p.id+':'+p.market).join('|')));
+  eligible.sort((a,b)=>b.probability-a.probability||Math.abs(a.odds-(tier.min+tier.max)/2)-Math.abs(b.odds-(tier.min+tier.max)/2));
+  if(!eligible.length)continue;
+  const chosen=eligible[offset%Math.min(eligible.length,Math.max(1,Math.min(5,eligible.length)))];
   const sig=chosen.picks.map(p=>p.id+':'+p.market).join('|');used.add(sig);
-  result.push({id:'advice-'+i+'-'+sig,title:tiers[i],combo:chosen});
+  result.push({id:'advice-'+i+'-'+sig,title:tier.title,combo:chosen});
  }
  return result;
 };
