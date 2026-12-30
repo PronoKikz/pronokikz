@@ -3,6 +3,14 @@
 // fin : 1, N, 2 (résultat) ou 1N, N2, 12 (double chance) ; ex : avis des experts ; bt : buteur conseillé
 // aj : ajustement manuel (absences, enjeux, tactique, confrontations) de -1 à +1 ; positif = avantage à l'équipe à domicile
 const EXPERTS=[
+{h:"fulham",a:"arsenal",d:"2026-12-30",p:[0.165,0.243,0.593],fin:"2",btts:0.506,ex:"Révision 30/12 : modèle rapproché des cotes 1N2 du marché consulté. Arsenal favori confirmé ; BTTS recalé à 51 %.",bt:""},
+{h:"manunited",a:"sunderland",d:"2026-12-30",p:[0.515,0.247,0.238],fin:"1N",btts:0.575,ex:"Révision 30/12 : le marché consulté contredit fortement le modèle brut. Manchester United replacé favori ; 1N prudent. BTTS recalé à 58 %.",bt:""},
+{h:"coventry",a:"brentford",d:"2026-12-30",p:[0.22,0.234,0.546],fin:"N2",btts:0.62,ex:"Révision 30/12 : Brentford reste favori, mais sa probabilité est ramenée à 55 % après comparaison avec le marché. N2 conseillé ; BTTS recalé à 62 %.",bt:""},
+{h:"newcastle",a:"nottingham",d:"2026-12-30",p:[0.445,0.275,0.279],fin:"12",btts:0.564,ex:"Révision 30/12 : modèle et marché sont proches. Newcastle léger favori, mais match équilibré ; pas de victoire sèche. BTTS recalé à 56 %.",bt:""},
+{h:"crystalpalace",a:"bournemouth",d:"2026-12-30",p:[0.269,0.25,0.481],fin:"N2",btts:0.641,ex:"Révision 30/12 : Bournemouth confirmé favori ; BTTS abaissé à 64 % par rapport au modèle brut.",bt:""},
+{h:"ipswichtown",a:"chelsea",d:"2026-12-30",p:[0.21,0.236,0.554],fin:"N2",btts:0.627,ex:"Révision 30/12 : Chelsea confirmé favori, probabilité ramenée à 55 %. BTTS recalé à 63 %.",bt:""},
+{h:"astonvilla",a:"liverpool",d:"2026-12-30",p:[0.366,0.254,0.38],fin:"12",btts:0.668,ex:"Révision 30/12 : le marché donne un léger avantage à Liverpool ; le modèle brut favorisait à tort Aston Villa. Match rééquilibré, pas de favori net. BTTS relevé selon le marché.",bt:""},
+
 {h:"manunited",a:"nottingham",d:"2026-12-27",p:[0.44,0.26,0.30],fin:"1N",fixed:true,ex:"Réévaluation manuelle du 27/12 : United 44 %, nul 26 %, Forest 30 %. United ou nul (70 %) retenu ; estimation indicative, pas de garantie.",bt:""},
 
 {h:'astonvilla',a:'leedsunited',d:'2026-12-26',p:[0.432,0.26,0.308],fixed:true,ex:'Estimation de marché normalisée du 24 décembre, à actualiser avant match.'},
