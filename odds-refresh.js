@@ -96,6 +96,7 @@ const due = matches.filter(m => {
   if (process.env.FORCE_ODDS_REFRESH === '1') return true;
   return !Number.isFinite(last) || now-last >= interval-30000;
 });
+console.log('Fenêtre de recherche serveur : '+due.length+' match(s) non verrouillé(s) dans les prochaines 24 h.');
 if (!due.length) { console.log('Aucun match dans la fenêtre de 24 h nécessitant une actualisation des cotes.'); process.exit(0); }
 let apifootballOddsPromise=null;
 async function fetchOdds() {
