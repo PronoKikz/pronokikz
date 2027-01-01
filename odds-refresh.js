@@ -94,14 +94,14 @@ const due = matches.filter(m => {
   if (m.lock || m.r || m.expertFixed || !m.d || !m.h) return false;
   const kickoff = Date.parse(m.d+'T'+m.h+':00Z');
   const mins = (kickoff-wallNow)/60000;
-  if (mins < 0 || mins > 24*60) return false;
+  if (mins < 0 || mins > 5*24*60) return false;
   const interval = mins <= 15 ? 5*60000 : mins <= 120 ? 15*60000 : 30*60000;
   const last = Date.parse(m.marketCheckedAt || m.mkOddsAt || '');
   if (process.env.FORCE_ODDS_REFRESH === '1') return true;
   return !Number.isFinite(last) || now-last >= interval-30000;
 });
-console.log('Fenêtre de recherche serveur : '+due.length+' match(s) non verrouillé(s) dans les prochaines 24 h.');
-if (!due.length) { console.log('Aucun match dans la fenêtre de 24 h nécessitant une actualisation des cotes.'); process.exit(0); }
+console.log('Fenêtre de recherche serveur : '+due.length+' match(s) non verrouillé(s) dans les 5 prochains jours.');
+if (!due.length) { console.log('Aucun match dans la fenêtre de 5 jours nécessitant une actualisation des cotes.'); process.exit(0); }
 let apifootballOddsPromise=null;
 async function fetchOdds() {
   if(!apifootballOddsPromise)apifootballOddsPromise=require('./apifootball-odds').fetchOdds(OD);
