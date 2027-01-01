@@ -11,4 +11,7 @@ assert.doesNotMatch(source,/FOOTBALLODDS_API_KEY\s*\|\|\s*['"]demo['"]/,'la clé
 assert.match(source,/marketStatus=ev\.quotes\?'matched':'probabilities-only'/,'un consensus sans cotes réelles ne doit pas être présenté comme des cotes bookmaker');
 assert.ok(source.includes('function restoreModelOnly(match)'), 'une donnée de marché non vérifiée doit restaurer les probabilités du modèle');
 assert.ok(source.includes('delete m.marketSource; delete m.marketFeeds;') && source.includes('restoreModelOnly(m);'), 'un marché sans source valide doit être supprimé et le modèle restauré');
-console.log('OK — aucune donnée de démonstration utilisée comme marché bookmaker');
+assert.match(source,/manunited:'manchesterunited'/,'Man United doit correspondre à Manchester United');
+assert.match(source,/mancity:'manchestercity'/,'Man City doit correspondre à Manchester City');
+assert.match(source,/brightonhove:'brightonhovealbion'/,'Brighton Hove doit correspondre à Brighton & Hove Albion');
+console.log('OK — flux bookmaker sans démonstration et alias équipes vérifiés');
