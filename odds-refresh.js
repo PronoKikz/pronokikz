@@ -22,7 +22,7 @@ const TEAM_ALIASES = {
   brightonhove:'brightonhovealbion', brightonandhovealbion:'brightonhovealbion'
 };
 const norm = s => {
-  const value=String(s||'').toLowerCase().normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').replace(/[^a-z0-9]/g,'');
+  const value=String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]/g,'');
   return TEAM_ALIASES[value]||value;
 };
 const same = (a,b) => { const x=norm(a),y=norm(b); return !!x&&!!y&&(x.includes(y)||y.includes(x)); };
