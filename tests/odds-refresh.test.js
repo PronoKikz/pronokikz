@@ -10,6 +10,8 @@ assert.match(source,/const key=process\.env\.FOOTBALLODDS_API_KEY;\s*if\(!key\).
 assert.match(source,/OD\?fetchOdds\(\):Promise\.resolve\(\[\]\)/,'la source secondaire doit fonctionner même sans clé APIFootball');
 assert.match(source,/now-x\.updated<=24\*60\*60\*1000/,'les cotes secondaires de plus de 24 h doivent être rejetées');
 assert.match(source,/const freshest=list=>list\.sort/,'la source avec l’horodatage le plus récent doit être prioritaire');
+assert.match(source,/learnMarketWeight\(payload\.hist\s*\|\|\s*\[\]/,'la pondération marché/moteur doit être apprise sur les résultats historiques');
+assert.match(source,/auditMarketWeight=marketWeight/,'le poids appris doit être conservé pour l’application cliente');
 assert.doesNotMatch(source,/FOOTBALLODDS_API_KEY\s*\|\|\s*['"]demo['"]/,'la clé demo ne doit jamais servir de source de marché');
 assert.match(source,/marketStatus=ev\.quotes\?'matched':'probabilities-only'/,'un consensus sans cotes réelles ne doit pas être présenté comme des cotes bookmaker');
 assert.ok(source.includes('function restoreModelOnly(match)'), 'une donnée de marché non vérifiée doit restaurer les probabilités du modèle');
