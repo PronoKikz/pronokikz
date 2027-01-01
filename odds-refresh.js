@@ -5,9 +5,9 @@ const { auditMatches } = require('./probability-guard');
 
 (async () => {
 const OD = process.env.APIFOOTBALL_API_KEY;
-if (!OD) {
-  console.error('ERREUR : APIFOOTBALL_API_KEY absente. Actualisation des cotes bloquée ; aucune donnée de marché ne sera présentée comme vérifiée.');
-  process.exit(1);
+const SECONDARY_KEY = process.env.FOOTBALLODDS_API_KEY;
+if (!OD && !SECONDARY_KEY) {
+  throw new Error('Aucune clé de fournisseur de cotes configurée (APIFOOTBALL_API_KEY / FOOTBALLODDS_API_KEY). Aucune probabilité ne sera marquée comme vérifiée.');
 }
 const file = 'data.json';
 if (!fs.existsSync(file)) throw new Error('data.json introuvable');
@@ -27,9 +27,10 @@ const norm = s => {
 };
 const same = (a,b) => { const x=norm(a),y=norm(b); return !!x&&!!y&&(x.includes(y)||y.includes(x)); };
 function findOddsMatch(events,home,away) {
-  const direct=events.find(e=>same(e.h,home)&&same(e.a,away));
+  const freshest=list=>list.sort((a,b)=>(parseOddsTimestamp(b.oddsAt)||0)-(parseOddsTimestamp(a.oddsAt)||0))[0]||null;
+  const direct=freshest(events.filter(e=>same(e.h,home)&&same(e.a,away)));
   if(direct)return direct;
-  const reverse=events.find(e=>same(e.h,away)&&same(e.a,home));
+  const reverse=freshest(events.filter(e=>same(e.h,away)&&same(e.a,home)));
   if(!reverse)return null;
   return {...reverse,h:home,a:away,p:Array.isArray(reverse.p)?[reverse.p[2],reverse.p[1],reverse.p[0]]:reverse.p,
     quotes:reverse.quotes?{h2h:reverse.quotes.h2h?{home:reverse.quotes.h2h.away,draw:reverse.quotes.h2h.draw,away:reverse.quotes.h2h.home}:reverse.quotes.h2h,totals:reverse.quotes.totals}:reverse.quotes};
@@ -75,7 +76,7 @@ async function fetchFootballOddsApi() {
     const kickoff=parseOddsTimestamp(f.kickoff);
     if(!kickoff || kickoff<=now) return null;
     const rows=Object.values(f.odds||{}).map(v=>({v,updated:parseOddsTimestamp(v.updated)}))
-      .filter(x=>x.updated && x.updated<=now+5*60*1000 && x.updated<kickoff &&
+      .filter(x=>x.updated && x.updated<=now+5*60*1000 && now-x.updated<=24*60*60*1000 && x.updated<kickoff &&
         Array.isArray(x.v['1x2'])&&x.v['1x2'].length===3&&x.v['1x2'].every(o=>Number.isFinite(o)&&o>1));
     if(!rows.length)return null;
     const probs=[0,0,0];
@@ -101,7 +102,7 @@ async function fetchOdds() {
   if(!apifootballOddsPromise)apifootballOddsPromise=require('./apifootball-odds').fetchOdds(OD);
   return apifootballOddsPromise;
 }
-const [primaryEvents,secondaryEvents] = await Promise.allSettled([fetchOdds(),fetchFootballOddsApi()]);
+const [primaryEvents,secondaryEvents] = await Promise.allSettled([OD?fetchOdds():Promise.resolve([]),fetchFootballOddsApi()]);
 const primary=primaryEvents.status==='fulfilled'?primaryEvents.value:[];
 const secondary=secondaryEvents.status==='fulfilled'?secondaryEvents.value:[];
 console.log('Sources cotes : APIFootball '+primary.length+' fixtures ; FootballOddsAPI '+secondary.length+' fixtures'+(secondaryEvents.status==='rejected'?' (erreur: '+secondaryEvents.reason.message+')':(!process.env.FOOTBALLODDS_API_KEY?' (source ignorée : clé absente)':''))+'.');
