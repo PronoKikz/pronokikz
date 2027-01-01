@@ -111,6 +111,11 @@ const [primaryEvents,secondaryEvents] = await Promise.allSettled([OD?fetchOdds()
 const primary=primaryEvents.status==='fulfilled'?primaryEvents.value:[];
 const secondary=secondaryEvents.status==='fulfilled'?secondaryEvents.value:[];
 console.log('Sources cotes : APIFootball '+primary.length+' fixtures ; FootballOddsAPI '+secondary.length+' fixtures'+(secondaryEvents.status==='rejected'?' (erreur: '+secondaryEvents.reason.message+')':(!process.env.FOOTBALLODDS_API_KEY?' (source ignorée : clé absente)':''))+'.');
+payload.oddsProviderStatus={
+ checkedAt:new Date().toISOString(),
+ apifootball:{enabled:!!OD,fixtures:primary.length,withOdds:primary.filter(e=>Array.isArray(e.p)).length},
+ footballOddsApi:{enabled:!!SECONDARY_KEY,fixtures:secondary.length,missingKey:!SECONDARY_KEY}
+};
 const events=[...primary,...secondary];
 // Ne pas transformer une absence totale de flux en contrôle réussi avec des matchs unmatched.
 // On échoue avant toute écriture : les timestamps de contrôle ne doivent pas masquer la panne.
