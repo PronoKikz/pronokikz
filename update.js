@@ -28,7 +28,10 @@ const teamAliases={
  'clubatleticodemadrid':'atleticomadrid','atleticodemadrid':'atleticomadrid','realsportingdegijon':'sportinggijon','sportingdegijon':'sportinggijon','arosasc':'arosa','cadizcf':'cadiz',
  'clubatleticodemadrid':'atleticomadrid','atleticodemadrid':'atleticomadrid',
  'realsportingdegijon':'sportinggijon','sportingdegijon':'sportinggijon',
- 'capeverde':'capvert','curacao':'curacao'
+ 'capeverde':'capvert','curacao':'curacao',
+  'manunited':'manchesterunited','manutd':'manchesterunited','manchesterutd':'manchesterunited',
+  'mancity':'manchestercity','manc':'manchestercity',
+  'brightonhove':'brightonhovealbion','brightonandhovealbion':'brightonhovealbion'
 };
 const nz=s=>{const v=String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]/g,'');return teamAliases[v]||v};
 const same=(a,b)=>{a=nz(a);b=nz(b);return !!a&&!!b&&(a.includes(b)||b.includes(a))};
