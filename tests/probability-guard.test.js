@@ -15,4 +15,6 @@ assert.equal(missing.bttsAuditStatus,'missing-xg','Ne pas inventer un BTTS sans 
 const summary=auditMatches([fixture,locked],now).summary;
 assert.equal(summary.bttsChecked,1);
 assert.equal(summary.bttsWarnings,1);
-console.log('OK — contrôle global BTTS et protection des pronostics verrouillés');
+const weighted=auditMatch({...fixture,marketStatus:'matched',mkOddsAt:'2026-12-21T11:00:00Z',kickoffAt:'2026-12-22T19:00:00Z',mkp:[.7,.2,.1],expertP:[.4,.3,.3]},now,.8);
+assert.ok(weighted.p1>.4,'le poids de marché fourni doit influencer le recalcul');
+console.log('OK — contrôle global BTTS, poids de marché configurable et protection des pronostics verrouillés');
