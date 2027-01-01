@@ -6,6 +6,7 @@ assert.ok(source.includes('/^\\d+(\\.\\d+)?$/'),'les timestamps numériques Unix
 assert.match(source,/if\s*\(!OD\s*&&\s*!SECONDARY_KEY\)\s*\{[\s\S]*?throw new Error\(/,'au moins un fournisseur de cotes doit être configuré');
 assert.doesNotMatch(source,/APIFOOTBALL_API_KEY absente[^;]*;[^\n]*process\.exit\(0\)/,'une actualisation ignorée ne doit jamais terminer avec succès');
 assert.match(source,/if\s*\(due\.length\s*&&\s*events\.length\s*===\s*0\)\s*\{[\s\S]*?throw new Error\(/,'si tous les flux renvoient zéro fixture, le workflow doit échouer plutôt que valider un contrôle vide');
+assert.match(source,/mins\s*>\s*5\*24\*60/,'les matchs de demain et des cinq prochains jours doivent être recherchés');
 assert.match(source,/const key=process\.env\.FOOTBALLODDS_API_KEY;\s*if\(!key\).*?return \[\];/s,'FootballOddsAPI doit être désactivée sans clé réelle');
 assert.match(source,/OD\?fetchOdds\(\):Promise\.resolve\(\[\]\)/,'la source secondaire doit fonctionner même sans clé APIFootball');
 assert.match(source,/now-x\.updated<=24\*60\*60\*1000/,'les cotes secondaires de plus de 24 h doivent être rejetées');
