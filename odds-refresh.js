@@ -2,6 +2,8 @@
 // Le connecteur APIFootball limite get_odds à cinq jours ; voir apifootball-odds.js.
 const fs = require('fs');
 const { auditMatches } = require('./probability-guard');
+const { learnMarketWeight } = require('./market-calibration');
+const { learnMarketWeight } = require('./market-calibration');
 
 (async () => {
 const OD = process.env.APIFOOTBALL_API_KEY;
@@ -13,6 +15,9 @@ const file = 'data.json';
 if (!fs.existsSync(file)) throw new Error('data.json introuvable');
 const payload = JSON.parse(fs.readFileSync(file, 'utf8'));
 const matches = payload.matches || [];
+const marketWeight = learnMarketWeight(payload.hist || [], { prior: 0.70, minMatches: 30 });
+payload.marketWeight = marketWeight;
+console.log('Calibration historique : '+Math.round(marketWeight*100)+' % marché / '+Math.round((1-marketWeight)*100)+' % moteur.');
 const now = Date.now();
 const wall = new Intl.DateTimeFormat('sv-SE', {timeZone:'Europe/Paris',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit'}).format(new Date()).replace(' ','T')+'Z';
 const wallNow = Date.parse(wall);
@@ -147,11 +152,11 @@ for (const m of due) {
     if(total>0&&marketTotal>0&&model.every(Number.isFinite)) {
       const market=ev.p.map(x=>x/marketTotal),probs=model.map((x,i)=>0.30*x/total+0.70*market[i]);
       const sum=probs.reduce((a,x)=>a+x,0),final=probs.map(x=>Math.round(x/sum*1000)/1000);
-      m.mk=1;m.mkOddsAt=new Date(oddsAt).toISOString();m.mkp=market.map(x=>Math.round(x*1000)/1000);
+      m.mk=1;m.mkOddsAt=new Date(oddsAt).toISOString();m.mkp=market.map(x=>Math.round(x*1000)/1000);m.auditMarketWeight=marketWeight;
       m.b0=final;[m.p1,m.pN,m.p2]=final;m.marketStatus=ev.quotes?'matched':'probabilities-only';m.marketP=m.mkp;
       const ranked=[['1',m.p1],['N',m.pN],['2',m.p2]].sort((a,b)=>b[1]-a[1]),dc=[['1N',m.p1+m.pN],['N2',m.pN+m.p2],['12',m.p1+m.p2]].sort((a,b)=>b[1]-a[1])[0];
       m.fin=((ranked[0][0]==='1'||ranked[0][0]==='2')&&ranked[0][1]>=.56&&ranked[0][1]-ranked[1][1]>=.12)?ranked[0][0]:(ranked[0][0]==='N'&&ranked[0][1]>=.55?'N':dc[0]);
-      if(ev.o!=null&&base.o25!=null)m.o25=Math.round((0.30*base.o25+0.70*ev.o)*1000)/1000;
+      if(ev.o!=null&&base.o25!=null)m.o25=Math.round(((1-marketWeight)*base.o25+marketWeight*ev.o)*1000)/1000;
       matched++;
     } else {
       m.marketStatus='quotes-incomplete';
@@ -167,7 +172,7 @@ for (const m of due) {
   }
 }
 if(checked) {
-  const audit=auditMatches(payload.matches||[]);
+  const audit=auditMatches(payload.matches||[],Date.now(),marketWeight);
   payload.matches=audit.matches;
   console.log('Audit global après actualisation des cotes : '+audit.summary.checked+' matchs, '+audit.summary.market+' marchés validés, '+audit.summary.warnings+' alertes.');
   payload.updatedOddsAt=new Date().toISOString();
