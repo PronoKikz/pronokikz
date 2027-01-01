@@ -32,17 +32,27 @@ jobs:
           node-version: 22
       - name: Actualiser les cotes et enregistrer sans conflit
         run: |
-          # Repartir de la dernière version pour ne jamais écraser une génération concurrente.
-          git fetch origin main
-          git reset --hard origin/main
-          node odds-refresh.js
           git config user.name "prono-bot"
           git config user.email "bot@users.noreply.github.com"
-          git add data.json data.js
-          if ! git diff --cached --quiet; then
+          # Une mise à jour OTA ou un commit manuel peut avancer main pendant le calcul.
+          # Repartir du dernier main et recalculer avant de pousser pour éviter de perdre des données.
+          for attempt in 1 2 3; do
+            git fetch origin main
+            git reset --hard origin/main
+            node odds-refresh.js
+            git add data.json data.js
+            if git diff --cached --quiet; then
+              echo "Aucune modification de données à publier."
+              exit 0
+            fi
             git commit -m "Actualisation des cotes bookmakers"
-            git push origin HEAD:main
-          fi
+            if git push origin HEAD:main; then
+              exit 0
+            fi
+            echo "main a avancé pendant le push (tentative $attempt/3) ; nouvelle lecture et recalcul."
+          done
+          echo "Impossible de publier les données après trois tentatives."
+          exit 1
         env:
           APIFOOTBALL_API_KEY: ${{ secrets.APIFOOTBALL_API_KEY }}
           FOOTBALLODDS_API_KEY: ${{ secrets.FOOTBALLODDS_API_KEY }}
