@@ -471,46 +471,38 @@ function render(){
 // lorsque des cotes 1N2 horodatées de moins de 24 h sont disponibles.
 let auditRunning=false;
 $('auditBtn').onclick=async()=>{
- if(auditRunning)return;auditRunning=true;$('auditBtn').disabled=true;$('auditBtn').textContent='⏳ Vérification en cours…';$('auditStatus').textContent='Récupération des dernières données et contrôle des cotes…';
+ if(auditRunning)return;
+ auditRunning=true;
+ $('auditBtn').disabled=true;
+ $('auditBtn').textContent='⏳ Lecture des derniers contrôles…';
+ $('auditStatus').textContent='Lecture des cotes vérifiées par le moteur serveur…';
  try{
-  const response=await fetch('https://raw.githubusercontent.com/PronoKikz/pronokikz/main/data.js?audit='+Date.now(),{cache:'no-store'});
-  if(!response.ok)throw new Error('Flux indisponible ('+response.status+').');
-  const source=await response.text(),match=source.match(/const M=(\[[\s\S]*?\]);/);
-  if(!match)throw new Error('Format des données non reconnu.');
-  const latest=JSON.parse(match[1]);if(!Array.isArray(latest))throw new Error('Liste des matchs invalide.');
-  const upcoming=latest.filter(m=>m.d>=TD&&!m.r&&!m.lock);
+  // Les clés fournisseurs restent côté serveur. Le workflow recherche les cotes
+  // toutes les 5 minutes ; le bouton recharge uniquement son dernier résultat.
+  const response=await fetch('https://raw.githubusercontent.com/PronoKikz/pronokikz/main/data.json?audit='+Date.now(),{cache:'no-store'});
+  if(!response.ok)throw new Error('Données serveur indisponibles ('+response.status+').');
+  const payload=await response.json();
+  if(!payload||!Array.isArray(payload.matches))throw new Error('Réponse serveur invalide : liste des matchs absente.');
+  const latest=payload.matches,upcoming=latest.filter(m=>m.d>=TD&&!m.r&&!m.lock);
   M.splice(0,M.length,...latest);
-  M.forEach(m=>{const e=EX.find(x=>(!x.d||x.d===m.d)&&((x.id&&String(x.id)===String(m.id))||((nz(m.home).includes(x.h)||x.h.includes(nz(m.home)))&&(nz(m.away).includes(x.a)||x.a.includes(nz(m.away))))));if(e&&Array.isArray(e.p)&&e.p.length===3&&e.p.every(v=>Number.isFinite(v)&&v>=0)){[m.p1,m.pN,m.p2]=e.p;m.expertManual=true;m.expertAdjusted=true;m.expertFixed=!!e.fixed;m.expertP=e.p.map(v=>v/e.p.reduce((a,b)=>a+b,0));m.fin=e.fin||m.fin;m.ex=e.ex||m.ex;}});
-  const fresh=upcoming.filter(m=>{const t=Date.parse(m.mkOddsAt||'');const age=Date.now()-t;return Number.isFinite(t)&&age>=-300000&&age<=24*60*60*1000&&Array.isArray(m.mkp)&&m.mkp.length===3&&m.mkp.every(v=>Number.isFinite(v)&&v>0)});
-  let corrected=0,blended=0,protected=0;
-  latest.forEach(m=>{
-   if(m.d<TD||m.r||m.lock)return;
-   if(m.expertFixed){protected++;return;}
-   const t=Date.parse(m.mkOddsAt||''),age=Date.now()-t;
-   if(!Number.isFinite(t)||age< -300000||age>6*60*60*1000||!Array.isArray(m.mkp)||m.mkp.length!==3||!m.mkp.every(v=>Number.isFinite(v)&&v>0))return;
-   const marketSum=m.mkp.reduce((a,b)=>a+b,0);
-   if(marketSum<=0)return;
-   const market=m.mkp.map(v=>v/marketSum);
-   const raw=m.expertP&&Array.isArray(m.expertP)&&m.expertP.length===3?m.expertP:(m.raw&&[m.raw.p1,m.raw.pN,m.raw.p2].every(Number.isFinite)?[m.raw.p1,m.raw.pN,m.raw.p2]:(Array.isArray(m.b0)&&m.b0.length===3?m.b0:[m.p1,m.pN,m.p2]));
-   if(!raw.every(v=>Number.isFinite(v)&&v>=0))return;
-   const rawSum=raw.reduce((a,b)=>a+b,0);if(rawSum<=0)return;
-   const engine=raw.map(v=>v/rawSum),p=market.map((v,i)=>.70*v+.30*engine[i]),z=p.reduce((a,b)=>a+b,0),prob=p.map(v=>v/z);
-   [m.p1,m.pN,m.p2]=prob;m.b0=prob;m.mkp=market;m.auditMarketBlend=true;m.auditMarketWeight=.70;
-   const rank=[['1',prob[0]],['N',prob[1]],['2',prob[2]]].sort((a,b)=>b[1]-a[1]),best=rank[0],next=rank[1],doubles=[['1N',prob[0]+prob[1]],['N2',prob[1]+prob[2]],['12',prob[0]+prob[2]]].sort((a,b)=>b[1]-a[1]);
-   const pick=(best[0]==='1'||best[0]==='2')&&best[1]>=.56&&best[1]-next[1]>=.12?best[0]:best[0]==='N'&&best[1]>=.55?'N':doubles[0][0];
-   if(m.fin!==pick){m.fin=pick;corrected++;}
-   m.ex=(m.ex?m.ex+' ':'')+'Contrôle bouton : consensus bookmaker sans marge 60 % + moteur statistique 40 %.';
-   blended++;
+  const now=Date.now(),fresh=upcoming.filter(m=>{
+   const t=Date.parse(m.mkOddsAt||''),age=now-t;
+   return m.marketStatus==='matched'&&Number.isFinite(t)&&age>=-300000&&age<=24*60*60*1000&&
+    Array.isArray(m.mkp)&&m.mkp.length===3&&m.mkp.every(v=>Number.isFinite(v)&&v>0);
   });
-  const missing=upcoming.filter(m=>!fresh.some(x=>String(x.id)===String(m.id)));
+  const recalculated=upcoming.filter(m=>m.probabilityStatus==='market-checked'&&fresh.some(x=>String(x.id)===String(m.id))).length;
+  const warnings=upcoming.filter(m=>m.probabilityWarning).length,missing=upcoming.filter(m=>!fresh.some(x=>String(x.id)===String(m.id)));
   stats();render();
-  const missingNames=missing.slice(0,4).map(m=>nm(m)).join(' ; ');
-  $('auditStatus').textContent='Contrôle terminé : '+upcoming.length+' match(s) à venir (toutes dates) ; '+fresh.length+' avec cotes 1N2 récentes ; '+blended+' probabilités recalculées (70 % marché / 30 % moteur) ; '+corrected+' pronostics ajustés ; '+protected+' corrections manuelles protégées ; '+missing.length+' sans cotes récentes.'+(missing.length?' À surveiller : '+missingNames+(missing.length>4?'…':'')+'.':'');
-
- }catch(error){$('auditStatus').textContent='Contrôle impossible : '+(error&&error.message?error.message:'erreur réseau')+'. Les données affichées sont conservées.';}
- finally{auditRunning=false;$('auditBtn').disabled=false;$('auditBtn').textContent='🔎 Vérifier et corriger les pronostics';}
+  const stamp=payload.updatedOddsAt?new Date(payload.updatedOddsAt).toLocaleString('fr-FR'):'non communiqué';
+  const names=missing.slice(0,4).map(m=>nm(m)).join(' ; ');
+  $('auditStatus').textContent='Données serveur contrôlées · dernière exécution : '+stamp+' · '+upcoming.length+' match(s) à venir · '+fresh.length+' marchés 1N2 vérifiés et récents · '+recalculated+' pronostics recalculés par le moteur (70 % marché / 30 % modèle) · '+warnings+' alerte(s) · '+missing.length+' sans cotes vérifiées.'+(missing.length?' À surveiller : '+names+(missing.length>4?'…':'')+'.':'')+' Le flux bookmaker est actualisé automatiquement toutes les 5 minutes ; ce bouton recharge le dernier résultat vérifié.';
+ }catch(error){
+  $('auditStatus').textContent='Contrôle impossible : '+(error&&error.message?error.message:'erreur réseau')+'. Les probabilités affichées n’ont pas été modifiées.';
+ }finally{
+  auditRunning=false;$('auditBtn').disabled=false;$('auditBtn').textContent='🔎 Vérifier les cotes et recalculer';
+ }
 };
-\n$('d').textContent=DATE+(typeof UPDATED!=='undefined'?' · données de '+new Date(UPDATED).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'}):'');
+$('d').textContent=DATE+(typeof UPDATED!=='undefined'?' · données de '+new Date(UPDATED).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'}):'');
 stats();render();
 // Synchronisation légère des scores sans recharger la page ni déplacer le scroll.
 let liveRefreshing=false;
