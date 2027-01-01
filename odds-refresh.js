@@ -16,7 +16,15 @@ const matches = payload.matches || [];
 const now = Date.now();
 const wall = new Intl.DateTimeFormat('sv-SE', {timeZone:'Europe/Paris',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit'}).format(new Date()).replace(' ','T')+'Z';
 const wallNow = Date.parse(wall);
-const norm = s => String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]/g,'');
+const TEAM_ALIASES = {
+  manunited:'manchesterunited', manutd:'manchesterunited', manchesterutd:'manchesterunited',
+  mancity:'manchestercity', manc:'manchestercity',
+  brightonhove:'brightonhovealbion', brightonandhovealbion:'brightonhovealbion'
+};
+const norm = s => {
+  const value=String(s||'').toLowerCase().normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').replace(/[^a-z0-9]/g,'');
+  return TEAM_ALIASES[value]||value;
+};
 const same = (a,b) => { const x=norm(a),y=norm(b); return !!x&&!!y&&(x.includes(y)||y.includes(x)); };
 function findOddsMatch(events,home,away) {
   const direct=events.find(e=>same(e.h,home)&&same(e.a,away));
