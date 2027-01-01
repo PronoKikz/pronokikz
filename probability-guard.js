@@ -19,6 +19,7 @@ function kickoffMs(m) {
   return NaN;
 }
 function auditMatch(match, now=Date.now(), marketWeight=.70) {
+  const weight=Number.isFinite(marketWeight)?Math.max(.35,Math.min(.85,marketWeight)):.70;
   if(!match || match.lock || match.r) return match;
   const baseline=valid(match.expertP)?match.expertP:
     match.raw&&valid([match.raw.p1,match.raw.pN,match.raw.p2])?[match.raw.p1,match.raw.pN,match.raw.p2]:
@@ -36,7 +37,7 @@ function auditMatch(match, now=Date.now(), marketWeight=.70) {
     const mr=rank(model)[0][0], kr=rank(market)[0][0];
     const gap=Math.abs(Math.max(...model)-Math.max(...market));
     if(mr!==kr && gap>=.12) warning='Désaccord important entre modèle statistique et marché : favori à vérifier';
-    p=normalize(model.map((v,i)=>(1-marketWeight)*v+marketWeight*market[i]));
+    p=normalize(model.map((v,i)=>(1-weight)*v+weight*market[i]));
     status='market-checked';
   } else if(!match.expertMarketReviewed&&(match.marketStatus==='unmatched'||match.marketStatus==='quotes-incomplete'||match.marketStatus==='unverified-time')) {
     warning='Cotes non validées : estimation issue du modèle seul';
@@ -68,10 +69,10 @@ function auditMatch(match, now=Date.now(), marketWeight=.70) {
     probabilityAuditAt:new Date(now).toISOString(),
     probabilityFavorite:sorted[0][0]};
 }
-function auditMatches(matches, now=Date.now()) {
+function auditMatches(matches, now=Date.now(), marketWeight=.70) {
   let checked=0, market=0, warnings=0, invalid=0, bttsChecked=0, bttsWarnings=0, bttsMissingXg=0;
   const result=(Array.isArray(matches)?matches:[]).map(m=>{
-    const next=auditMatch(m,now);
+    const next=auditMatch(m,now,marketWeight);
     if(next!==m && !m.lock && !m.r) {
       checked++;
       if(next.probabilityStatus==='market-checked')market++;
