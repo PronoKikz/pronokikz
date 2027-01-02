@@ -53,7 +53,8 @@ h2{font-size:13px;color:var(--gold);text-transform:uppercase;letter-spacing:.06e
 <h1>⚽ Pronos <span>du jour</span></h1>
 <p class="mu" id="d"></p>
 <button class="rf" onclick="location.reload()">🔄 Actualiser</button>
-<button class="rf" id="auditBtn" style="background:#38bdf8">🔎 Vérifier tous les matchs et corriger</button>
+<button class="rf" id="auditBtn" style="background:#38bdf8">🔎 Relire les dernières cotes publiées</button>
+<a id="runOddsWorkflow" href="https://github.com/PronoKikz/pronokikz/actions/workflows/odds-refresh.yml" target="_blank" rel="noopener noreferrer" style="display:block;text-align:center;padding:10px 12px;margin:0 0 10px;border:1px solid #38bdf8;border-radius:12px;color:#38bdf8;font-weight:800;text-decoration:none">⚙️ Forcer une recherche (ouvrir GitHub Actions)</a>
 <p class="mu" id="auditStatus" aria-live="polite"></p>
 <div id="stats"></div><div class="tabs" id="tabs"></div><div class="tabs" id="vtabs"></div><div class="flt" id="flt"></div><div id="app"></div>
 <p class="mu">Estimations indicatives, sans garantie de gain. Jouer comporte des risques : endettement, isolement… Réservé aux +18 ans. Aide : 09 74 75 13 13.</p>
@@ -467,18 +468,17 @@ function render(){
  A.appendChild(crit())}
 
 
-// Contrôle manuel : recharge les données publiées, puis réévalue le choix uniquement
-// lorsque des cotes 1N2 horodatées de moins de 24 h sont disponibles.
+// Contrôle manuel : relit uniquement les données publiées par le moteur serveur.
+// Le lien adjacent ouvre le workflow officiel : GitHub demande une validation manuelle
+// dans Actions. Aucun jeton ni secret GitHub n'est embarqué dans cette application statique.
 let auditRunning=false;
 $('auditBtn').onclick=async()=>{
  if(auditRunning)return;
  auditRunning=true;
  $('auditBtn').disabled=true;
- $('auditBtn').textContent='⏳ Lecture des derniers contrôles…';
- $('auditStatus').textContent='Lecture des cotes vérifiées par le moteur serveur…';
+ $('auditBtn').textContent='⏳ Lecture des données publiées…';
+ $('auditStatus').textContent='Lecture des dernières cotes déjà vérifiées par le serveur…';
  try{
-  // Les clés fournisseurs restent côté serveur. Le workflow recherche les cotes
-  // toutes les 5 minutes ; le bouton recharge uniquement son dernier résultat.
   const response=await fetch('https://raw.githubusercontent.com/PronoKikz/pronokikz/main/data.json?audit='+Date.now(),{cache:'no-store'});
   if(!response.ok)throw new Error('Données serveur indisponibles ('+response.status+').');
   const payload=await response.json();
@@ -496,11 +496,11 @@ $('auditBtn').onclick=async()=>{
   const stamp=payload.updatedOddsAt?new Date(payload.updatedOddsAt).toLocaleString('fr-FR'):'non communiqué';
   const marketWeight=Number.isFinite(payload.marketWeight)?payload.marketWeight:.70;
   const names=missing.slice(0,4).map(m=>nm(m)).join(' ; ');
-  $('auditStatus').textContent='Données serveur contrôlées · dernière exécution : '+stamp+' · '+upcoming.length+' match(s) à venir · '+fresh.length+' marchés 1N2 vérifiés et récents · '+recalculated+' pronostics recalculés par le moteur ('+Math.round(marketWeight*100)+' % marché / '+Math.round((1-marketWeight)*100)+' % modèle)'+(payload.oddsProviderStatus?.footballOddsApi?.missingKey?' · deuxième source désactivée (clé FOOTBALLODDS_API_KEY absente)':'')+' · '+warnings+' alerte(s) · '+missing.length+' sans cotes vérifiées.'+(missing.length?' À surveiller : '+names+(missing.length>4?'…':'')+'.':'')+' Le flux bookmaker est actualisé automatiquement toutes les 5 minutes ; ce bouton recharge le dernier résultat vérifié.';
+  $('auditStatus').textContent='Données publiées relues · dernière publication : '+stamp+' · '+upcoming.length+' match(s) à venir · '+fresh.length+' marchés 1N2 vérifiés et récents · '+recalculated+' pronostics marqués recalculés ('+Math.round(marketWeight*100)+' % marché / '+Math.round((1-marketWeight)*100)+' % modèle) · '+warnings+' alerte(s) · '+missing.length+' sans cotes vérifiées.'+(missing.length?' À surveiller : '+names+(missing.length>4?'…':'')+'.':'')+' Ce bouton relit uniquement les données déjà publiées ; pour lancer une nouvelle recherche, ouvre le workflow GitHub Actions ci-dessus et clique sur « Run workflow ».';
  }catch(error){
   $('auditStatus').textContent='Contrôle impossible : '+(error&&error.message?error.message:'erreur réseau')+'. Les probabilités affichées n’ont pas été modifiées.';
  }finally{
-  auditRunning=false;$('auditBtn').disabled=false;$('auditBtn').textContent='🔎 Vérifier les cotes et recalculer';
+  auditRunning=false;$('auditBtn').disabled=false;$('auditBtn').textContent='🔎 Relire les dernières cotes publiées';
  }
 };
 $('d').textContent=DATE+(typeof UPDATED!=='undefined'?' · données de '+new Date(UPDATED).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'}):'');
